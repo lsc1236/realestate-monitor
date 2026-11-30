@@ -712,7 +712,7 @@ function vCompare() {
     <div class="card">${table('cmpT', [{k: 'name', h: '단지', f: r => `<i class="dot" style="background:var(${r.color})"></i> <b>${esc(r.name)}</b>`}, {k: 'b', h: '전용', f: r => r.b + '㎡'},
       {k: 'last', h: '최근 거래', f: r => won(r.last)}, {k: 'top', h: '최고가', f: r => won(r.top)}, {k: 'p', h: '최고가 대비', f: r => r.p == null ? '–' : r.p + '%'},
       {k: 'cnt', h: '3개월 거래', f: r => r.cnt + '건'}, {k: 'jr', h: '전세가율', f: r => r.jr == null ? '–' : r.jr + '%'}, {k: 'ask', h: '매물 최저', f: r => won(r.ask)},
-      {k: 'hh', h: '세대수', f: r => r.hh ? r.hh.toLocaleString() : '–'}, {k: 'ap', h: '준공', f: r => r.ap || '–'}, {k: 'pk', h: '세대당 주차', f: r => r.pk || '–'}],
+      {k: 'hh', h: '세대수', f: r => r.hh ? r.hh.toLocaleString() : '–'}, {k: 'ap', h: '준공', f: r => r.ap || '–'}, {k: 'pk', h: '주차', f: r => r.pk ? `세대당 ${(+r.pk).toFixed(1)}대` : '–'}],
       rowsC.map(x => ({_n: x.w.name, name: x.w.name, color: x.color, b: +x.c.bucket, last: x.c.last?.amount, top: x.c.top?.amount, p: x.c.pct_from_top, cnt: x.c.count3, jr: x.c.jeonse_ratio, ask: x.c.asking?.min,
         hh: x.w.info?.households, ap: (x.w.info?.approved || '').slice(0, 7), pk: x.w.info?.parking_per_hh})), 'last')}</div>`;
   if (rowsC.length) lineChart($('#cmpChart'), months.map(ymLabel), rowsC.map(x => ({label: x.w.name, color: x.color, values: (x.c.spark || []).map(s => s[1])})), {fmt: eokShort, full: months.map(m => '20' + ymLabel(m)), h: 300, policyYm: months});
@@ -908,7 +908,8 @@ function renderDetail() {
   $('#dInfo').innerHTML = w.info ? [
     cell('세대수', I.households ? I.households.toLocaleString() + '세대' : ''), cell('동수', I.dongs ? I.dongs + '개 동' : ''),
     cell('준공(사용승인)', I.approved), cell('최고층', I.top_floor ? I.top_floor + '층' : ''),
-    cell('시공사', I.builder), cell('주차', I.parking ? I.parking.toLocaleString() + '대' + (I.parking_per_hh ? ` (세대당 ${I.parking_per_hh})` : '') : ''),
+    cell('시공사', I.builder), cell('주차', I.parking_per_hh ? `세대당 ${(+I.parking_per_hh).toFixed(1)}대` : (I.parking ? I.parking.toLocaleString() + '대' : '')),
+    cell('총 주차대수', I.parking ? I.parking.toLocaleString() + '대' : ''),
     cell('지하철', I.subway ? I.subway + (I.subway_walk ? ' · ' + I.subway_walk : '') : ''), cell('난방', I.heat), cell('복도', I.hall),
     cell('승강기', I.elevators ? I.elevators + '대' : ''), cell('주소', I.address)].join('') + `<div style="border:0;padding:8px 0"><span>출처 ${esc(I.source)}</span></div>` : '';
   if (!w.cards.length) { ['#dBuckets', '#dKv', '#mChart', '#mLegend'].forEach(s => $(s).innerHTML = ''); $('#dChart').innerHTML = '<div class="empty">아직 잡힌 거래가 없어요.</div>'; return; }
