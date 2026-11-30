@@ -886,7 +886,7 @@ function vStatus() {
     ${al.length ? `<div class="tbl-wrap"><table><thead><tr><th>단지</th><th>평형</th><th>조건</th><th>값</th><th>메모</th></tr></thead><tbody>${al.map(r => `<tr data-n="${esc(r['단지'])}"><td><b>${esc(r['단지'])}</b></td><td>${esc(r['평형'])}㎡</td><td>${esc(r['조건'])}</td><td>${r['값'] ? won(+r['값']) : '–'}</td><td class="muted">${esc(r['메모'])}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">설정된 알림이 없어요.</div>'}
     <p class="sub" style="margin-top:12px">고치는 법: <a href="${editUrl}맞춤알림.csv" target="_blank">GitHub에서 맞춤알림.csv 고치기 →</a> (또는 Claude에게 "잠실엘스 27억 이하 알림 추가해줘")</p></div>
     <div class="card"><h2>📅 정책 일정</h2><p class="sub">그래프에 분홍 점선으로 표시돼요. <a href="${editUrl}정책일정.csv" target="_blank">정책일정.csv 고치기 →</a></p>
-    <ul class="ev">${(D.policy || []).map(p => `<li style="cursor:default"><span><b>${esc(p.name)}</b><br><span class="muted small">${esc(p.memo)}</span></span><span class="r">${p.date}</span></li>`).join('')}</ul></div>`;
+    <ul class="ev">${(D.policy || []).map(p => `<li style="cursor:default"><span><b>${esc(p.name)}</b><br><span class="muted small">${esc(p.memo)}${p.src ? ` · <a href="${esc(p.src)}" target="_blank">출처</a>` : ''}</span></span><span class="r">${p.date}</span></li>`).join('')}</ul></div>`;
 }
 
 /* ================= 상세 시트 ================= */

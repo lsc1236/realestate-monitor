@@ -284,7 +284,7 @@ def main():
         "new_today_total": sum(1 for r in sale + presale if r["first_seen"] == today),
         "has_asking": bool(asking),
         "has_rent": bool(rent),
-        "policy": [{"date": r["날짜"], "name": r["이름"], "memo": r.get("메모", "")}
+        "policy": [{"date": r["날짜"], "name": r["이름"], "memo": r.get("메모", ""), "src": r.get("출처", "")}
                    for r in read_csv(os.path.join(CONFIG_DIR, "정책일정.csv")) if r.get("날짜")],
         "asking_date": max([v.get("date", "") for d in asking.values() for v in d.values()] or [""]),
         "alerts": read_csv(os.path.join(CONFIG_DIR, "맞춤알림.csv")),
