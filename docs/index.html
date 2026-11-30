@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강남권 실거래 일지</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7; --surface-1: #ffffff; --line: #e8e9ec; --grid: #eff0f2;
+  --text-primary: #191f28; --text-secondary: #4e5968; --text-tertiary: #8b95a1;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17;
+  --up: #e42939; --down: #2272eb; --chip: #f2f4f6; --accent: #257de0; --accent-soft: #e8f3ff;
+  --hl: #fff6e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #101113; --surface-1: #1b1c1f; --line: #2c2d31; --grid: #26272b;
+    --text-primary: #eef0f3; --text-secondary: #b0b8c1; --text-tertiary: #7e8690;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #e24d8b; --series-6: #0aac23;
+    --up: #f0616d; --down: #5b9cf5; --chip: #26272b; --accent: #338ced; --accent-soft: #1d2a3a;
+    --hl: #2e2718;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+  font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 80px; }
+header { margin-bottom: 18px; }
+h1 { font-size: 26px; margin: 0; letter-spacing: -0.03em; }
+h2 { font-size: 18px; margin: 0 0 4px; letter-spacing: -0.02em; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 14px; }
+.muted { color: var(--text-tertiary); }
+.small { font-size: 12px; }
+.card { background: var(--surface-1); border-radius: 18px; padding: 22px; margin-bottom: 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .card { padding: 18px; border-radius: 14px; } }
+.up { color: var(--up); } .down { color: var(--down); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--chip); color: var(--text-secondary); white-space: nowrap; vertical-align: 2px; }
+.badge.new { background: var(--accent-soft); color: var(--accent); }
+.badge.old { background: var(--hl); color: #b7791f; }
+.empty { color: var(--text-tertiary); padding: 10px 0; }
+
+/* 한 줄 요약 */
+.summary { background: var(--surface-1); border-radius: 18px; padding: 22px 22px 16px; margin-bottom: 16px; }
+.summary ol { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.summary li { counter-increment: s; display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 16px; }
+.summary li:first-child { border-top: 0; }
+.summary li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.summary b { font-weight: 700; }
+
+/* 구별 */
+.tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 480px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { background: var(--chip); border-radius: 12px; padding: 12px 14px; cursor: pointer; border: 2px solid transparent; }
+.tile.on { border-color: var(--accent); }
+.tile .gu { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.tile .big { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 10px; padding: 3px; }
+.seg button { font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--text-secondary); padding: 5px 12px; border-radius: 8px; cursor: pointer; }
+.seg button.on { background: var(--surface-1); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+/* 리스트 */
+.ev { list-style: none; padding: 0; margin: 0; }
+.ev li { padding: 11px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
+.ev li:first-child { border-top: 0; }
+.ev .nm { font-weight: 600; }
+.ev .r { text-align: right; white-space: nowrap; }
+.ev .r b { font-size: 16px; }
+
+/* 표 */
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 11px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 12px; color: var(--text-tertiary); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr { cursor: pointer; } tbody tr:hover { background: var(--chip); }
+.bar { height: 6px; border-radius: 3px; background: var(--series-3); display: inline-block; vertical-align: middle; margin-left: 8px; }
+
+/* 관심 단지 카드 */
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 14px; }
+.toolbar input, .toolbar select { font: inherit; font-size: 14px; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--chip); color: var(--text-primary); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { font: inherit; font-size: 13px; border: 0; background: var(--chip); color: var(--text-secondary); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.chips button.on { background: var(--text-primary); color: var(--surface-1); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.wc { background: var(--surface-1); border: 1px solid var(--line); border-radius: 14px; padding: 16px; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.wc:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.wc .t { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.wc .nm { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+.wc .meta { color: var(--text-tertiary); font-size: 12px; margin-top: 2px; }
+.wc .price { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.wc .when { color: var(--text-tertiary); font-size: 12px; }
+.gauge { margin-top: 10px; }
+.gauge .track { height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; }
+.gauge .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+.gauge .lbl { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: var(--text-secondary); }
+.wc .foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.wc .foot span { font-size: 12px; background: var(--chip); color: var(--text-secondary); border-radius: 6px; padding: 2px 7px; }
+.wc svg.spark { display: block; width: 100%; height: 36px; margin-top: 8px; }
+details.grp { margin-top: 16px; }
+details.grp summary { cursor: pointer; font-weight: 700; font-size: 16px; padding: 8px 0; list-style: none; }
+details.grp summary::-webkit-details-marker { display: none; }
+details.grp summary::before { content: '▸ '; color: var(--text-tertiary); }
+details.grp[open] summary::before { content: '▾ '; }
+
+/* 차트 */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 11px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.14); white-space: nowrap; display: none; z-index: 5; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 8px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 상세 시트 */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 20; }
+.sheet { position: fixed; left: 50%; top: 4vh; transform: translateX(-50%); width: min(980px, 96vw); max-height: 92vh; overflow-y: auto;
+  background: var(--surface-1); border-radius: 18px; padding: 24px; z-index: 21; display: none; }
+.sheet.on, .sheet-bg.on { display: block; }
+.sheet .x { position: sticky; top: 0; float: right; border: 0; background: var(--chip); color: var(--text-primary); width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+.kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+@media (max-width: 640px) { .kv { grid-template-columns: repeat(2, 1fr); } .sheet { top: 0; width: 100vw; max-height: 100vh; border-radius: 0; padding: 18px; } }
+.kv div { background: var(--chip); border-radius: 12px; padding: 10px 12px; }
+.kv b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.bk { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.bk button { font: inherit; font-size: 13px; border: 0; background: var(--chip); color: var(--text-secondary); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.bk button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.sec { margin-top: 22px; }
+.sec h3 { font-size: 15px; margin: 0; }
+
+/* 용어 */
+.gloss { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px; font-size: 13px; color: var(--text-secondary); }
+@media (max-width: 640px) { .gloss { grid-template-columns: 1fr; } }
+.gloss b { color: var(--text-primary); }
+footer { margin-top: 18px; font-size: 12px; color: var(--text-tertiary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>강남권 실거래 일지</h1>
+    <div class="sub" id="updated">국토교통부 실거래가 공개 데이터 · 매일 아침 자동 갱신</div>
+  </header>
+
+  <section class="summary">
+    <h2>📌 한눈에 보기</h2>
+    <ol id="summary"><li>데이터를 불러오는 중…</li></ol>
+  </section>
+
+  <section class="card">
+    <h2>구별 시세</h2>
+    <p class="sub">지난달 아파트 거래가를 <b>전용면적 3.3㎡(1평)당</b>으로 바꾼 가운데값이에요. 이번 달은 신고가 아직 들어오는 중이라 그래프에만 표시해요.</p>
+    <div class="tiles" id="tiles"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px">
+      <div class="legend" id="guLegend"></div>
+      <div class="seg" id="guMetric"><button data-m="ppp" class="on">평당가</button><button data-m="count">거래량</button></div>
+    </div>
+    <div class="chart" id="guChart"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>🆕 오늘 새로 공개된 거래</h2>
+      <p class="sub" id="todayLabel"></p>
+      <div id="todayBox"></div>
+    </section>
+    <section class="card">
+      <h2>🔥 최근 7일 신고가</h2>
+      <p class="sub">이번 주에 공개된 거래 중 그 평형의 <b>역대 최고가를 넘긴</b> 거래예요.</p>
+      <ul class="ev" id="weekHighs"></ul>
+    </section>
+  </div>
+
+  <section class="card rent-only">
+    <h2>🏗 입주장 레이더 — 신축 전월세 계약</h2>
+    <p class="sub">입주 10년 이내 관심 단지의 최근 3개월 전월세 계약 건수예요. 계약이 갑자기 늘면 <b>입주 물량이 풀리고 전세가가 눌리는</b> 신호예요.</p>
+    <div class="tbl-wrap"><table id="rentHot">
+      <thead><tr><th>단지</th><th>최근 3개월</th><th>직전 3개월보다</th><th>전세 가운데값</th><th>전세가율</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>⭐ 관심 단지</h2>
+    <p class="sub">카드를 누르면 거래 그래프와 월별 거래량이 열려요. 가격은 거래가 가장 많은 평형 기준이에요.</p>
+    <div class="toolbar">
+      <div class="chips" id="tagChips"></div>
+    </div>
+    <div class="toolbar">
+      <input id="q" placeholder="🔍 단지 이름" style="min-width:150px;flex:1;max-width:240px">
+      <select id="guFilter"><option value="">모든 구</option></select>
+      <select id="sortSel">
+        <option value="drop">최고가보다 많이 빠진 순 (최근 3개월 거래)</option>
+        <option value="price">가격 높은 순</option>
+        <option value="count">최근 거래 많은 순</option>
+        <option value="recent">최근 거래일 순</option>
+      </select>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div id="groups"></div>
+  </section>
+
+  <section class="card">
+    <h2>📖 용어 설명</h2>
+    <div class="gloss" style="margin-top:10px">
+      <div><b>실거래가</b> — 실제로 계약하고 나라에 신고한 가격이에요. 계약 후 30일 안에 신고하기 때문에 최근 거래는 며칠씩 늦게 보여요.</div>
+      <div><b>신고가</b> — 그 단지·그 평형에서 지금까지 가장 비싼 거래예요.</div>
+      <div><b>해제</b> — 계약했다가 취소된 거래예요. 통계와 최고가 계산에서 빼요.</div>
+      <div><b>최고가 대비</b> — 최근 거래가 역대 최고가보다 몇 % 낮은지예요. 0%면 지금이 최고가예요.</div>
+      <div><b>전세가율</b> — 전세가 ÷ 매매가예요. 최근 3개월 전세 가운데값 ÷ 최근 6개월 매매 가운데값으로 계산해요. 낮을수록 집값에 비해 전세가 싸요.</div>
+      <div><b>평당가</b> — 거래가를 전용면적 3.3㎡(1평) 기준으로 바꾼 값이에요. 크기가 다른 집끼리 비교할 때 써요.</div>
+      <div><b>가운데값(중위값)</b> — 거래를 가격 순으로 세웠을 때 한가운데 값이에요. 아주 비싼 거래 하나에 덜 흔들려요.</div>
+      <div><b>직거래</b> — 중개사 없이 당사자끼리 한 거래예요. 가족 간 거래처럼 시세와 동떨어진 경우가 많아 가격 계산에서 빼고, 그래프에만 회색으로 보여줘요.</div>
+      <div><b>분양권·입주권</b> — 아직 다 짓지 않은 새 아파트에 들어갈 권리를 사고판 거래예요.</div>
+    </div>
+  </section>
+
+  <footer>자료: 국토교통부 아파트 매매·전월세·분양권 실거래가 (공공데이터포털). 이 화면은 정보 제공용이며 투자 권유가 아닙니다.</footer>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <button class="x" id="sheetX" aria-label="닫기">×</button>
+  <div id="dHead"></div>
+  <div class="bk" id="dBuckets"></div>
+  <div class="kv" id="dKv"></div>
+  <div class="sec">
+    <h3>거래 하나하나</h3>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--series-1)"></i>매매</span>
+      <span><i class="dot" style="background:var(--series-2)"></i>분양권·입주권</span>
+      <span class="rent-only"><i class="dot" style="background:var(--series-3)"></i>전세</span>
+      <span><i class="dot" style="background:var(--text-tertiary);opacity:.5"></i>직거래 (시세 계산 제외)</span>
+      <span><i class="dot" style="border:2px solid var(--text-tertiary);width:9px;height:9px"></i>해제(취소)</span>
+    </div>
+    <div class="chart" id="dChart"></div>
+  </div>
+  <div class="sec">
+    <h3>월별 계약 건수 <span class="muted small">최근 12개월</span></h3>
+    <div class="legend" id="mLegend"></div>
+    <div class="chart" id="mChart"></div>
+  </div>
+  <div class="sec" id="lBox" style="display:none">
+    <h3>등록 매물 수 <span class="muted small">직접 확인한 기록</span></h3>
+    <div class="legend"><span><i class="dot" style="background:var(--series-1)"></i>매매</span><span><i class="dot" style="background:var(--series-3)"></i>전세</span><span><i class="dot" style="background:var(--series-5)"></i>월세</span></div>
+    <div class="chart" id="lChart"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const SERIES = ['--series-1','--series-2','--series-3','--series-4','--series-5','--series-6'];
+function won(m) {
+  if (m == null || m === '') return '–';
+  m = Math.round(m); const e = Math.floor(m / 10000), r = m % 10000;
+  if (e && r) return e + '억 ' + r.toLocaleString();
+  if (e) return e + '억';
+  return r.toLocaleString() + '만';
+}
+const eokShort = m => m == null ? '–' : (Math.round(m / 1000) / 10) + '억';
+const pct = (a, b) => (a && b) ? (a / b - 1) * 100 : null;
+const fmtPct = p => p == null ? '–' : (p > 0 ? '▲' : p < 0 ? '▼' : '') + Math.abs(p).toFixed(1) + '%';
+const ymLabel = ym => ym.slice(2, 4) + '.' + ym.slice(4);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mmdd = d => d ? (+d.slice(5, 7)) + '.' + (+d.slice(8, 10)) : '';
+
+let D, guMetric = 'ppp', guFocus = null, tagF = '', selName = null, selBucket = null;
+
+fetch('data.json?t=' + Date.now()).then(r => r.json()).then(d => { D = d; init(); })
+  .catch(() => { $('#summary').innerHTML = '<li>아직 데이터가 없어요. 수집을 먼저 실행해 주세요.</li>'; });
+
+function init() {
+  $('#updated').textContent = `${D.generated_at} 갱신 · 국토교통부 실거래가 공개 데이터 · 매일 아침 자동 갱신`;
+  $('#todayLabel').textContent = `${D.today} 하루 동안 새로 공개된 관심 단지 거래예요.`;
+  if (!D.has_rent) { const s = document.createElement('style'); s.textContent = '.rent-only{display:none!important}'; document.head.appendChild(s); }
+  D.gu_stats.forEach((g, i) => g.color = SERIES[i % SERIES.length]);
+  D.watch.forEach(w => { w.c = w.cards.find(c => c.bucket === w.main) || null; });
+  renderSummary(); renderTiles(); renderGuChart(); renderToday(); renderWeek(); renderRentHot(); setupCards();
+  document.querySelectorAll('#guMetric button').forEach(b => b.onclick = () => {
+    guMetric = b.dataset.m; document.querySelectorAll('#guMetric button').forEach(x => x.classList.toggle('on', x === b)); renderGuChart();
+  });
+  $('#sheetBg').onclick = $('#sheetX').onclick = closeSheet;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderGuChart(); if (selName) renderDetail(); }, 150); });
+}
+
+/* ---------- 한눈에 보기 ---------- */
+function lastFull(series) { const s = series.slice(0, -1).filter(x => x.count > 0); return [s[s.length - 1], s[s.length - 2]]; }
+function renderSummary() {
+  const L = [];
+  const newWeek = D.gu_stats.reduce((a, g) => a + g.new_week, 0);
+  const wh = D.week_highs || [];
+  if (!newWeek && !wh.length) L.push(`오늘 처음으로 지난 3년치 거래를 채웠어요. <b>내일 아침부터</b> 새로 공개되는 거래와 신고가를 여기서 알려드려요.`);
+  else L.push(`최근 7일 동안 새로 공개된 거래는 <b>${newWeek}건</b>이에요.` + (wh.length ? ` 그중 관심 단지 신고가가 <b>${wh.length}건</b>이고, 가장 크게 오른 건 <b>${esc(wh[0].name)} ${wh[0].bucket}㎡ ${won(wh[0].amount)}</b>예요 (이전 최고가보다 ${won(wh[0].amount - wh[0].prev_max)} ↑).` : ' 관심 단지 신고가는 없었어요.'));
+  const ch = D.gu_stats.map(g => { const [a, b] = lastFull(g.series); return {g, p: a && b ? pct(a.ppp, b.ppp) : null, a}; }).filter(x => x.p != null).sort((x, y) => y.p - x.p);
+  if (ch.length) {
+    const top = ch[0], bot = ch[ch.length - 1], mon = top.a ? (+top.a.ym.slice(4)) + '월' : '지난달';
+    L.push(`${mon} 평당가가 가장 많이 오른 곳은 <b>${top.g.gu}</b>(<span class="${top.p >= 0 ? 'up' : 'down'}">${fmtPct(top.p)}</span>), 가장 많이 내린 곳은 <b>${bot.g.gu}</b>(<span class="${bot.p >= 0 ? 'up' : 'down'}">${fmtPct(bot.p)}</span>)예요.`);
+  }
+  const rh = (D.rent_hot || [])[0];
+  if (rh) L.push(`신축 중 전월세 계약이 가장 많은 곳은 <b>${esc(rh.name)}</b>로 최근 3개월 <b>${rh.rent3}건</b>${rh.prev3 ? ` (직전 3개월보다 ${fmtPct(pct(rh.rent3, rh.prev3))})` : ''}, 전세가율은 <b>${rh.jr ?? '–'}%</b>예요.`);
+  const drops = D.watch.filter(w => w.c && w.c.count3 > 0 && w.c.pct_from_top != null && !w.group).sort((a, b) => a.c.pct_from_top - b.c.pct_from_top);
+  if (drops.length) { const d = drops[0]; L.push(`최근 3개월 안에 거래된 관심 단지 중 최고가보다 가장 낮게 거래된 곳은 <b>${esc(d.name)} ${d.c.bucket}㎡</b>예요. 최근 <b>${won(d.c.last.amount)}</b>, 최고가 ${won(d.c.top.amount)}보다 <span class="down">${Math.abs(d.c.pct_from_top)}%</span> 낮아요.`); }
+  const atTop = D.watch.filter(w => w.c && w.c.count3 > 0 && w.c.pct_from_top === 0);
+  if (atTop.length) L.push(`지금 거래가가 곧 역대 최고가인 관심 단지는 <b>${atTop.length}곳</b>이에요: ${atTop.slice(0, 5).map(w => esc(w.name)).join(', ')}${atTop.length > 5 ? ' 등' : ''}.`);
+  $('#summary').innerHTML = L.map(x => `<li><span>${x}</span></li>`).join('');
+}
+
+/* ---------- 구별 ---------- */
+function renderTiles() {
+  $('#tiles').innerHTML = D.gu_stats.map(g => {
+    const [a, b] = lastFull(g.series), p = a && b ? pct(a.ppp, b.ppp) : null;
+    return `<div class="tile ${guFocus === g.gu ? 'on' : ''}" data-gu="${esc(g.gu)}">
+      <div class="gu"><i class="dot" style="background:var(${g.color})"></i>${esc(g.gu)}</div>
+      <div class="big">${a ? (a.ppp / 10000).toFixed(2) + '억' : '–'}</div>
+      <div class="small ${p > 0 ? 'up' : p < 0 ? 'down' : 'muted'}">${fmtPct(p)} <span class="muted">전달보다</span></div>
+      <div class="small muted">${a ? (+a.ym.slice(4)) + '월 ' + a.count + '건' : ''}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.tile').forEach(t => t.onclick = () => { guFocus = guFocus === t.dataset.gu ? null : t.dataset.gu; renderTiles(); renderGuChart(); });
+}
+function niceTicks(min, max, n = 5) {
+  const span = max - min || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => span / x <= n) || mag * 10;
+  const out = [], top = Math.ceil(max / step) * step;
+  for (let v = Math.floor(min / step) * step; v <= top + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+function renderGuChart() {
+  const el = $('#guChart'), W = el.clientWidth || 800, H = 260, m = {l: 48, r: 14, t: 10, b: 28};
+  const months = D.gu_stats[0].series.map(s => s.ym), val = s => guMetric === 'ppp' ? s.ppp : s.count;
+  const all = D.gu_stats.flatMap(g => g.series.map(val)).filter(v => v > 0);
+  if (!all.length) { el.innerHTML = '<div class="empty">데이터 없음</div>'; return; }
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (guMetric === 'count') lo = 0; else { const pad = (hi - lo) * .08; lo -= pad; hi += pad; }
+  const ticks = niceTicks(lo, hi); lo = ticks[0]; hi = ticks[ticks.length - 1];
+  const x = i => m.l + (W - m.l - m.r) * i / (months.length - 1), y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  ticks.forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--text-tertiary)">${guMetric === 'ppp' ? eokShort(t) : t}</text>`);
+  months.forEach((ym, i) => { if (i % 2 === 0 || i === months.length - 1) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-tertiary)">${ymLabel(ym)}</text>`; });
+  // 이번 달 구간 (신고 진행 중) 옅게
+  s += `<rect x="${x(months.length - 2)}" y="${m.t}" width="${x(months.length - 1) - x(months.length - 2)}" height="${H - m.t - m.b}" fill="var(--chip)" opacity=".6"/><text x="${x(months.length - 1) - 4}" y="${m.t + 12}" text-anchor="end" font-size="10" fill="var(--text-tertiary)">신고 중</text>`;
+  D.gu_stats.forEach(g => {
+    const dim = guFocus && guFocus !== g.gu, pts = g.series.map((p, i) => [i, val(p)]).filter(p => p[1] > 0);
+    if (!pts.length) return;
+    s += `<path d="${pts.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(${g.color})" stroke-width="${guFocus === g.gu ? 3 : 2}" stroke-linejoin="round" opacity="${dim ? .12 : 1}"/>`;
+    const lp = pts[pts.length - 1];
+    s += `<circle cx="${x(lp[0])}" cy="${y(lp[1])}" r="4" fill="var(${g.color})" stroke="var(--surface-1)" stroke-width="2" opacity="${dim ? .12 : 1}"/>`;
+  });
+  s += `<line id="gx" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-tertiary)" stroke-dasharray="3 3" style="display:none"/><rect id="gHit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip" id="gTip"></div>`;
+  el.innerHTML = s;
+  $('#guLegend').innerHTML = D.gu_stats.map(g => `<span><i class="dot" style="background:var(${g.color})"></i>${esc(g.gu)}</span>`).join('');
+  const hit = $('#gHit'), tip = $('#gTip'), gx = $('#gx');
+  hit.onmousemove = e => {
+    const r = el.querySelector('svg').getBoundingClientRect(), cx = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(months.length - 1, Math.round((cx - m.l) / (W - m.l - m.r) * (months.length - 1))));
+    gx.setAttribute('x1', x(i)); gx.setAttribute('x2', x(i)); gx.style.display = '';
+    const rows = D.gu_stats.map(g => ({g, v: val(g.series[i])})).sort((a, b) => (b.v || 0) - (a.v || 0));
+    tip.innerHTML = `<b>20${ymLabel(months[i])}</b>${i === months.length - 1 ? ' <span class="muted">(신고 중)</span>' : ''}<br>` + rows.map(o => `<span style="display:flex;gap:10px;justify-content:space-between"><span><i class="dot" style="background:var(${o.g.color})"></i> ${esc(o.g.gu)}</span><b>${o.v ? (guMetric === 'ppp' ? eokShort(o.v) : o.v + '건') : '–'}</b></span>`).join('');
+    tip.style.display = 'block'; const px = x(i) * r.width / W;
+    tip.style.left = (px > r.width / 2 ? px - tip.offsetWidth - 12 : px + 12) + 'px'; tip.style.top = '8px';
+  };
+  hit.onmouseleave = () => { tip.style.display = 'none'; gx.style.display = 'none'; };
+}
+
+/* ---------- 오늘 / 신고가 ---------- */
+function evLine(e, extra = '') {
+  const t = e.type === '매매' ? '' : ` <span class="badge">${esc(e.type)}</span>`;
+  return `<li data-n="${esc(e.name)}"><span><span class="nm">${esc(e.name)}</span>${t}<br><span class="muted small">${e.bucket}㎡ · ${esc(e.floor)}층 · ${mmdd(e.date)} 계약</span></span><span class="r"><b>${won(e.amount)}</b>${extra}</span></li>`;
+}
+function bindOpen(sel) { document.querySelectorAll(sel).forEach(el => el.onclick = () => openSheet(el.dataset.n)); }
+function renderToday() {
+  const ev = D.events, hk = new Set(ev.high.map(h => h.name + h.bucket + h.date + h.amount));
+  let h = '';
+  if (ev.high.length) h += '<div class="small" style="font-weight:700;margin:4px 0">🔥 신고가</div><ul class="ev">' + ev.high.map(e => evLine(e, `<br><span class="small up">이전 최고가보다 ${won(e.amount - e.prev_max)} ↑</span>`)).join('') + '</ul>';
+  const others = ev.new.filter(e => !hk.has(e.name + e.bucket + e.date + e.amount));
+  if (others.length) h += '<div class="small" style="font-weight:700;margin:12px 0 4px">새로 공개</div><ul class="ev">' + others.sort((a, b) => b.amount - a.amount).map(e => evLine(e)).join('') + '</ul>';
+  if (ev.cancel.length) h += '<div class="small" style="font-weight:700;margin:12px 0 4px">❌ 취소된 거래</div><ul class="ev">' + ev.cancel.map(e => evLine(e)).join('') + '</ul>';
+  if (!h) h = `<div class="empty">오늘은 관심 단지에 새로 공개된 거래가 없어요.<br>전체 6개 구에서는 ${D.new_today_total}건이 새로 공개됐어요.</div>`;
+  $('#todayBox').innerHTML = h; bindOpen('#todayBox li[data-n]');
+}
+function renderWeek() {
+  $('#weekHighs').innerHTML = (D.week_highs || []).length ? D.week_highs.map(e =>
+    `<li data-n="${esc(e.name)}"><span><span class="nm">${esc(e.name)}</span><br><span class="muted small">${e.bucket}㎡ · ${mmdd(e.date)} 계약</span></span><span class="r"><b>${won(e.amount)}</b><br><span class="small up">+${won(e.amount - e.prev_max)}</span></span></li>`).join('')
+    : '<li class="empty" style="cursor:default">최근 7일 동안 관심 단지 신고가가 없어요.</li>';
+  bindOpen('#weekHighs li[data-n]');
+}
+function renderRentHot() {
+  const rows = D.rent_hot || [], mx = Math.max(1, ...rows.map(r => r.rent3));
+  $('#rentHot tbody').innerHTML = rows.length ? rows.map(r => {
+    const p = r.prev3 ? pct(r.rent3, r.prev3) : null;
+    return `<tr data-n="${esc(r.name)}"><td><b>${esc(r.name)}</b> <span class="muted small">${esc(r.gu)}</span></td>
+      <td><b>${r.rent3}건</b><span class="bar" style="width:${Math.round(r.rent3 / mx * 80)}px"></span></td>
+      <td class="${p > 0 ? 'up' : p < 0 ? 'down' : 'muted'}">${p == null ? '처음 집계' : fmtPct(p)}</td>
+      <td>${won(r.jeonse3)} <span class="muted small">${r.bucket ? r.bucket + '㎡' : ''}</span></td><td>${r.jr == null ? '–' : r.jr + '%'}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">전월세 데이터가 없어요.</td></tr>';
+  bindOpen('#rentHot tbody tr[data-n]');
+}
+
+/* ---------- 관심 단지 카드 ---------- */
+const TAGS = ['신축', '준신축', '구축', '재건축 연한', '입주 전'];
+function tagBadge(w) {
+  const cls = w.tag === '신축' || w.tag === '입주 전' ? 'new' : w.tag === '재건축 연한' ? 'old' : '';
+  return `<span class="badge ${cls}">${esc(w.tag)}</span>`;
+}
+function spark(c) {
+  const pts = (c.spark || []).map((p, i) => [i, p[1]]).filter(p => p[1]);
+  if (pts.length < 2) return '';
+  const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), W = 220, H = 36;
+  const x = i => i / 23 * W, y = v => H - 4 - (hi === lo ? .5 : (v - lo) / (hi - lo)) * (H - 8);
+  const d = pts.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join('');
+  const lp = pts[pts.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${x(lp[0])}" cy="${y(lp[1])}" r="3" fill="var(--accent)"/></svg>`;
+}
+function cardHTML(w) {
+  const c = w.c;
+  if (!c) return `<div class="wc" data-n="${esc(w.name)}"><div class="t"><div><div class="nm">${esc(w.name)}</div><div class="meta">${esc(w.gu)}</div></div>${tagBadge(w)}</div><div class="empty">아직 잡힌 거래가 없어요</div></div>`;
+  const ratio = c.top && c.last ? Math.min(100, c.last.amount / c.top.amount * 100) : 0;
+  const p = c.pct_from_top;
+  const lbl = p == null ? '' : p === 0 ? '<span class="up"><b>지금이 최고가</b></span>' : `최고가보다 <b class="down">${Math.abs(p)}%</b> 낮음`;
+  const foot = [`3개월 ${c.count3}건`];
+  if (D.has_rent && c.jeonse_ratio != null) foot.push(`전세가율 ${c.jeonse_ratio}%`);
+  if (D.has_rent && c.jeonse3) foot.push(`전세 ${eokShort(c.jeonse3)}`);
+  return `<div class="wc" data-n="${esc(w.name)}">
+    <div class="t"><div><div class="nm">${esc(w.group ? w.name.split(' · ')[1] : w.name)}</div>
+      <div class="meta">${esc(w.gu)} · 전용 ${c.bucket}㎡${w.build_year ? ' · ' + w.build_year + '년' : ''}</div></div>${tagBadge(w)}</div>
+    <div class="price">${c.last ? won(c.last.amount) : '–'}</div>
+    <div class="when">${c.last ? `${c.last.date.slice(2, 4)}.${mmdd(c.last.date)} · ${esc(c.last.floor)}층${c.last.type !== '매매' ? ' · ' + esc(c.last.type) : ''}` : ''}</div>
+    <div class="gauge"><div class="track"><div class="fill" style="width:${ratio}%"></div></div>
+      <div class="lbl"><span>${lbl}</span><span class="muted">최고 ${c.top ? eokShort(c.top.amount) : '–'}</span></div></div>
+    ${spark(c)}
+    <div class="foot">${foot.map(f => `<span>${f}</span>`).join('')}</div></div>`;
+}
+function setupCards() {
+  const counts = {}; D.watch.filter(w => !w.group).forEach(w => counts[w.tag] = (counts[w.tag] || 0) + 1);
+  $('#tagChips').innerHTML = `<button data-t="" class="on">전체</button>` + TAGS.filter(t => counts[t]).map(t => `<button data-t="${t}">${t} ${counts[t]}</button>`).join('');
+  document.querySelectorAll('#tagChips button').forEach(b => b.onclick = () => { tagF = b.dataset.t; document.querySelectorAll('#tagChips button').forEach(x => x.classList.toggle('on', x === b)); renderCards(); });
+  const gus = [...new Set(D.watch.map(w => w.gu))];
+  $('#guFilter').innerHTML += gus.map(g => `<option>${esc(g)}</option>`).join('');
+  ['#q', '#guFilter', '#sortSel'].forEach(s => $(s).oninput = renderCards);
+  renderCards();
+}
+function sortFn() {
+  const k = $('#sortSel').value, v = w => w.c;
+  return (a, b) => {
+    if (!v(a)) return 1; if (!v(b)) return -1;
+    if (k === 'drop' && (v(a).count3 > 0) !== (v(b).count3 > 0)) return v(b).count3 > 0 ? 1 : -1;  // 최근 거래 있는 단지 먼저
+    if (k === 'price') return (v(b).last?.amount || 0) - (v(a).last?.amount || 0);
+    if (k === 'count') return v(b).count3 - v(a).count3;
+    if (k === 'recent') return (v(b).last?.date || '').localeCompare(v(a).last?.date || '');
+    return (v(a).pct_from_top ?? 1) - (v(b).pct_from_top ?? 1);
+  };
+}
+function renderCards() {
+  const q = $('#q').value.trim(), g = $('#guFilter').value;
+  const ok = w => (!q || w.name.includes(q)) && (!g || w.gu === g) && (!tagF || w.tag === tagF);
+  const solo = D.watch.filter(w => !w.group && ok(w)).sort(sortFn());
+  $('#cards').innerHTML = solo.map(cardHTML).join('') || '<div class="empty">조건에 맞는 단지가 없어요.</div>';
+  const groups = {}; D.watch.filter(w => w.group && ok(w)).forEach(w => (groups[w.group] = groups[w.group] || []).push(w));
+  $('#groups').innerHTML = Object.entries(groups).map(([gname, ws]) => `<details class="grp"><summary>${esc(gname.replace(' 전체', ''))} 단지 모아보기 <span class="muted small">${ws.length}개 단지</span></summary><div class="cards" style="margin-top:10px">${ws.sort(sortFn()).map(cardHTML).join('')}</div></details>`).join('');
+  bindOpen('.wc[data-n]');
+}
+
+/* ---------- 상세 ---------- */
+function openSheet(name) { selName = name; selBucket = null; $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on'); document.body.style.overflow = 'hidden'; renderDetail(); $('#sheet').scrollTop = 0; }
+function closeSheet() { selName = null; $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); document.body.style.overflow = ''; }
+function renderDetail() {
+  const w = D.watch.find(x => x.name === selName); if (!w) return;
+  $('#dHead').innerHTML = `<h2 style="font-size:22px">${esc(w.name)} ${tagBadge(w)}</h2><div class="sub">${esc(w.gu)}${w.build_year ? ' · ' + w.build_year + '년 준공' : ''}${w.memo ? ' · ' + esc(w.memo) : ''}</div>`;
+  if (!w.cards.length) { ['#dBuckets', '#dKv', '#dChart', '#mChart', '#mLegend'].forEach(s => $(s).innerHTML = ''); $('#dChart').innerHTML = '<div class="empty">아직 잡힌 거래가 없어요.</div>'; return; }
+  selBucket = selBucket || w.main;
+  const c = w.cards.find(x => x.bucket === selBucket) || w.cards[0];
+  $('#dBuckets').innerHTML = w.cards.map(x => `<button class="${x.bucket === c.bucket ? 'on' : ''}" data-b="${x.bucket}">${x.bucket}㎡ · ${x.count_all}건</button>`).join('');
+  document.querySelectorAll('#dBuckets button').forEach(b => b.onclick = () => { selBucket = b.dataset.b; renderDetail(); });
+  const kv = [
+    ['최근 거래', c.last ? won(c.last.amount) : '–', c.last ? `${c.last.date} · ${c.last.floor}층` : ''],
+    ['역대 최고가', c.top ? won(c.top.amount) : '–', c.top ? c.top.date : ''],
+    ['최고가 대비', c.pct_from_top == null ? '–' : c.pct_from_top === 0 ? '최고가' : c.pct_from_top + '%', `최근 3개월 거래 ${c.count3}건`],
+  ];
+  if (D.has_rent) kv.push(['전세 가운데값', won(c.jeonse3), `전세가율 ${c.jeonse_ratio ?? '–'}% · 최근 3개월`]);
+  $('#dKv').innerHTML = kv.map(k => `<div><span class="muted small">${k[0]}</span><b>${k[1]}</b><span class="muted small">${k[2]}</span></div>`).join('');
+  drawTrades(c);
+  const mo = c.monthly || [], ser = [{label: '매매·분양권', color: '--series-1', values: mo.map(r => r[1])}];
+  if (D.has_rent) ser.push({label: '전세', color: '--series-3', values: mo.map(r => r[2])}, {label: '월세', color: '--series-5', values: mo.map(r => r[3])});
+  $('#mLegend').innerHTML = ser.map(s => `<span><i class="dot" style="background:var(${s.color})"></i>${s.label}</span>`).join('');
+  barChart($('#mChart'), mo.map(r => (+r[0].slice(4)) + '월'), ser, {full: mo.map(r => '20' + ymLabel(r[0])), extra: i => mo[i][4] ? `<div class="muted" style="margin-top:4px">전세 가운데값 ${won(mo[i][4])}</div>` : ''});
+  const L = w.listings || [];
+  $('#lBox').style.display = L.length ? '' : 'none';
+  if (L.length) barChart($('#lChart'), L.map(r => mmdd(r[0])), [
+    {label: '매매', color: '--series-1', values: L.map(r => r[1])}, {label: '전세', color: '--series-3', values: L.map(r => r[2])},
+    {label: '월세', color: '--series-5', values: L.map(r => r[3])}], {unit: '개', full: L.map(r => r[0])});
+}
+function drawTrades(c) {
+  const el = $('#dChart'), W = el.clientWidth || 800, H = 300, m = {l: 48, r: 14, t: 12, b: 28};
+  const pts = c.trades.map(t => ({d: new Date(t[0]), v: t[1], f: t[2], x: t[3], k: t[4] === 'P' ? 2 : 1, date: t[0]}))
+    .concat(D.has_rent ? c.jeonse.map(t => ({d: new Date(t[0]), v: t[1], k: 3, date: t[0]})) : []);
+  if (!pts.length) { el.innerHTML = '<div class="empty">거래 없음</div>'; return; }
+  const ts = pts.map(p => +p.d), vs = pts.map(p => p.v);
+  let t0 = Math.min(...ts), t1 = Math.max(...ts); if (t0 === t1) { t0 -= 864e5 * 30; t1 += 864e5 * 30; }
+  let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi - lo) * .1 || hi * .1; lo = Math.max(0, lo - pad); hi += pad;
+  const ticks = niceTicks(lo, hi); lo = ticks[0]; hi = ticks[ticks.length - 1];
+  const x = t => m.l + (W - m.l - m.r) * (t - t0) / (t1 - t0), y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  ticks.forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--text-tertiary)">${eokShort(t)}</text>`);
+  const d0 = new Date(t0), months = [];
+  for (let d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); +d <= t1; d.setMonth(d.getMonth() + 1)) months.push(new Date(d));
+  const every = Math.max(1, Math.ceil(months.length / 8));
+  months.forEach((d, i) => { if (i % every === 0) s += `<text x="${x(+d)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-tertiary)">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}</text>`; });
+  if (c.top) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(c.top.amount)}" y2="${y(c.top.amount)}" stroke="var(--up)" stroke-width="1" stroke-dasharray="4 4" opacity=".6"/><text x="${m.l + 4}" y="${y(c.top.amount) - 5}" font-size="11" fill="var(--text-secondary)">최고가 ${won(c.top.amount)}</text>`;
+  const col = {1: 'var(--series-1)', 2: 'var(--series-2)', 3: 'var(--series-3)'};
+  [3, 1, 2].forEach(k => pts.filter(p => p.k === k).forEach(p => {
+    const cx = x(+p.d).toFixed(1), cy = y(p.v).toFixed(1);
+    s += p.x === 2 ? `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--text-tertiary)" opacity=".45"/>`
+       : p.x ? `<circle cx="${cx}" cy="${cy}" r="4.5" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5"/>`
+             : `<circle cx="${cx}" cy="${cy}" r="4.5" fill="${col[k]}" stroke="var(--surface-1)" stroke-width="1.5" opacity="${k === 3 ? .7 : 1}"/>`;
+  }));
+  s += `<rect id="dHit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/><circle id="dRing" r="8" fill="none" stroke="var(--text-primary)" stroke-width="2" style="display:none"/></svg><div class="tip" id="dTip"></div>`;
+  el.innerHTML = s;
+  const hit = $('#dHit'), tip = $('#dTip'), ring = $('#dRing'), lab = {1: '매매', 2: '분양권·입주권', 3: '전세'};
+  hit.onmousemove = e => {
+    const r = el.querySelector('svg').getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width, my = (e.clientY - r.top) * H / r.height;
+    let best = null, bd = 1e9; pts.forEach(p => { const dd = Math.hypot(x(+p.d) - mx, y(p.v) - my); if (dd < bd) { bd = dd; best = p; } });
+    if (!best || bd > 30) { tip.style.display = 'none'; ring.style.display = 'none'; return; }
+    ring.setAttribute('cx', x(+best.d)); ring.setAttribute('cy', y(best.v)); ring.style.display = '';
+    tip.innerHTML = `<b>${won(best.v)}</b> · ${lab[best.k]}${best.x === 2 ? ' <span class="muted">(직거래)</span>' : best.x ? ' <span class="up">(취소)</span>' : ''}<br><span class="muted">${best.date}${best.f ? ' · ' + esc(best.f) + '층' : ''}</span>`;
+    tip.style.display = 'block'; const px = x(+best.d) * r.width / W, py = y(best.v) * r.height / H;
+    tip.style.left = (px > r.width / 2 ? px - tip.offsetWidth - 14 : px + 14) + 'px'; tip.style.top = Math.max(0, py - 20) + 'px';
+  };
+  hit.onmouseleave = () => { tip.style.display = 'none'; ring.style.display = 'none'; };
+}
+function barChart(el, cats, series, opts = {}) {
+  const W = el.clientWidth || 800, H = opts.h || 200, m = {l: 40, r: 10, t: 10, b: 26};
+  const max = Math.max(1, ...series.flatMap(s => s.values.map(v => v || 0)));
+  const ticks = niceTicks(0, max, 4), hi = ticks[ticks.length - 1];
+  const gw = (W - m.l - m.r) / cats.length, n = series.length, bw = Math.max(3, Math.min(14, (gw - 6) / n - 2));
+  const y = v => m.t + (H - m.t - m.b) * (1 - v / hi);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  ticks.forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--text-tertiary)">${t}</text>`);
+  cats.forEach((c, i) => {
+    const gx = m.l + gw * i + (gw - (bw + 2) * n) / 2;
+    series.forEach((se, k) => {
+      const v = se.values[i] || 0; if (!v) return;
+      const x = gx + k * (bw + 2), top = y(v), h = y(0) - top, rr = Math.min(4, bw / 2, h);
+      s += `<path d="M${x},${y(0)}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + bw - rr}Q${x + bw},${top} ${x + bw},${top + rr}V${y(0)}Z" fill="var(${se.color})"/>`;
+    });
+    s += `<text x="${m.l + gw * i + gw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-tertiary)">${esc(c)}</text>`;
+  });
+  s += `<rect class="bh" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip"></div>`;
+  el.innerHTML = s;
+  const hit = el.querySelector('.bh'), tip = el.querySelector('.tip');
+  hit.onmousemove = e => {
+    const r = el.querySelector('svg').getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(cats.length - 1, Math.floor((mx - m.l) / gw)));
+    tip.innerHTML = `<b>${esc(opts.full ? opts.full[i] : cats[i])}</b><br>` + series.map(se => `<span style="display:flex;gap:10px;justify-content:space-between"><span><i class="dot" style="background:var(${se.color})"></i> ${esc(se.label)}</span><b>${se.values[i] == null ? '–' : se.values[i] + (opts.unit || '건')}</b></span>`).join('') + (opts.extra ? opts.extra(i) : '');
+    tip.style.display = 'block'; const px = (m.l + gw * (i + .5)) * r.width / W;
+    tip.style.left = (px > r.width / 2 ? px - tip.offsetWidth - 12 : px + 12) + 'px'; tip.style.top = '6px';
+  };
+  hit.onmouseleave = () => tip.style.display = 'none';
+}
+</script>
+</body>
+</html>

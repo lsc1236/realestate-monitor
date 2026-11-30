@@ -1,0 +1,262 @@
+"""쌓인 실거래 데이터 → 대시보드용 docs/data.json + 오늘의 이벤트 정리."""
+import json
+import os
+import statistics
+import sys
+from collections import defaultdict
+from datetime import datetime, timedelta
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import (DATA, DOCS, TYPES, Watchlist, load_regions, months_back,  # noqa: E402
+                    now_kst, read_csv, today_str)
+
+PYEONG = 3.3058
+
+
+def load_type(t, wl=None):
+    tdir = os.path.join(DATA, t)
+    wl = wl or Watchlist()
+    rows = []
+    if os.path.isdir(tdir):
+        for f in sorted(os.listdir(tdir)):
+            if f.endswith(".csv"):
+                rows.extend(read_csv(os.path.join(tdir, f)))
+    for r in rows:
+        # 관심단지는 지금의 watchlist.csv 기준으로 다시 묶음 (단지 추가 시 과거 기록까지 바로 반영)
+        r["watch"] = wl.match(r["gu"], r["dong"], r["apt"])
+        for k in ("amount", "deposit", "monthly"):
+            r[k] = int(r[k]) if r.get(k) else 0
+        r["area"] = float(r["area"] or 0)
+    return rows
+
+
+def med(xs):
+    return int(statistics.median(xs)) if xs else None
+
+
+def load_asking():
+    """호가 데이터(맥에서 수집, 2단계) — 단지별 최신 최저 호가."""
+    path = os.path.join(DATA, "asking", "latest.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def load_listings():
+    """직접 확인한 매물 수 기록 (config/매물수_기록.csv) → 단지별 [날짜, 매매, 전세, 월세]."""
+    from common import CONFIG
+    out = defaultdict(list)
+    for r in read_csv(os.path.join(CONFIG, "매물수_기록.csv")):
+        name = (r.get("단지") or "").strip()
+        if not name or not r.get("날짜"):
+            continue
+        num = lambda k: int(r[k]) if (r.get(k) or "").strip().isdigit() else None  # noqa: E731
+        out[name].append([r["날짜"].strip(), num("매매"), num("전세"), num("월세")])
+    for v in out.values():
+        v.sort()
+    return out
+
+
+def monthly_counts(sales, rents, months):
+    """월별 계약 건수: 매매(해제 제외) / 전세 / 월세, 전세 중위가."""
+    rows = []
+    for ym in months:
+        key = ym[:4] + "-" + ym[4:]
+        s = [r for r in sales if r["date"].startswith(key) and not r["cancel"]]
+        j = [r for r in rents if r["date"].startswith(key) and r["kind"] == "전세"]
+        w = [r for r in rents if r["date"].startswith(key) and r["kind"] == "월세"]
+        rows.append([ym, len(s), len(j), len(w), med([r["deposit"] for r in j])])
+    return rows
+
+
+def main():
+    today = today_str()
+    week_ago = (now_kst() - timedelta(days=7)).strftime("%Y-%m-%d")
+    wl = Watchlist()
+    regions = load_regions()
+    sale = load_type("sale", wl)
+    presale = load_type("presale", wl)
+    rent = load_type("rent", wl)
+    asking = load_asking()
+    listings = load_listings()
+    months12 = months_back(12)
+
+    # ---------- 구별 월간 통계 (매매, 해제 제외) ----------
+    months = months_back(13)
+    by_gu_month = defaultdict(list)
+    for r in sale:
+        if r["cancel"] or not r["date"] or r["kind"] == "직거래":
+            continue
+        ym = r["date"][:7].replace("-", "")
+        by_gu_month[(r["gu"], ym)].append(r)
+    gu_stats = []
+    for reg in regions:
+        if reg.get("요약표시", "Y") != "Y":
+            continue
+        gu = reg["구"]
+        series = []
+        for ym in months:
+            rs = by_gu_month.get((gu, ym), [])
+            ppp = [r["amount"] / (r["area"] / PYEONG) for r in rs if r["area"] > 0]
+            series.append({"ym": ym, "count": len(rs), "median": med([r["amount"] for r in rs]),
+                           "ppp": med(ppp)})
+        new_today = sum(1 for r in sale if r["gu"] == gu and r["first_seen"] == today)
+        new_week = sum(1 for r in sale if r["gu"] == gu and r["first_seen"] >= week_ago
+                       and r["first_seen"] != "기존")
+        gu_stats.append({"gu": gu, "series": series, "new_today": new_today, "new_week": new_week})
+
+    # ---------- 관심 단지 ----------
+    def group(rows):
+        g = defaultdict(list)
+        for r in rows:
+            if r.get("watch"):
+                g[(r["watch"], r["bucket"])].append(r)
+        return g
+
+    g_sale, g_pre, g_rent = group(sale), group(presale), group(rent)
+    cutoff3 = (now_kst() - timedelta(days=92)).strftime("%Y-%m-%d")
+    cutoff6 = (now_kst() - timedelta(days=183)).strftime("%Y-%m-%d")
+
+    events = {"new": [], "cancel": [], "high": []}
+    watch_out = []
+    all_names = {n for (n, b) in list(g_sale) + list(g_pre) + list(g_rent)}
+    targets = []
+    for it in wl.items:
+        if "*" in it["kws"]:
+            prefix = it["name"].replace(" 전체", "") + " · "
+            for n in sorted(x for x in all_names if x.startswith(prefix)):
+                targets.append(dict(it, name=n, group=it["name"]))
+        else:
+            targets.append(dict(it, group=""))
+    for it in targets:
+        name = it["name"]
+        buckets = sorted({b for (n, b) in list(g_sale) + list(g_pre) + list(g_rent) if n == name},
+                         key=lambda b: int(b))
+        cards = []
+        for b in buckets:
+            trades = sorted([r for r in g_sale.get((name, b), []) + g_pre.get((name, b), [])],
+                            key=lambda r: r["date"])
+            # 시세 판단용: 해제·직거래 제외 (직거래는 가족 간 등 시세와 동떨어진 경우가 많음)
+            valid = [r for r in trades if not r["cancel"] and r["kind"] != "직거래"]
+            rents = [r for r in g_rent.get((name, b), [])]
+            jeonse3 = [r["deposit"] for r in rents if r["kind"] == "전세" and r["date"] >= cutoff3]
+            sale6 = [r["amount"] for r in valid if r["date"] >= cutoff6]
+            top = max(valid, key=lambda r: r["amount"]) if valid else None
+            last = valid[-1] if valid else None
+
+            # 오늘 이벤트
+            # 신고가는 매매끼리, 분양권끼리 따로 비교
+            known = [r for r in valid if r["first_seen"] != today]
+            prev_by_type = {t: max([r["amount"] for r in known if r["type"] == t], default=0)
+                            for t in ("sale", "presale")}
+            for r in trades:
+                prev_max = prev_by_type.get(r["type"], 0)
+                info = {"name": name, "bucket": b, "date": r["date"], "amount": r["amount"],
+                        "floor": r["floor"], "type": TYPES[r["type"]]["label"], "kind": r["kind"],
+                        "apt": r["apt"]}
+                if r["first_seen"] == today and not r["cancel"]:
+                    events["new"].append(info)
+                    if prev_max and r["amount"] > prev_max and r["kind"] != "직거래":
+                        events["high"].append(dict(info, prev_max=prev_max))
+                if r["cancel_seen"] == today:
+                    events["cancel"].append(info)
+
+            if not valid and not rents:
+                continue
+            ask = asking.get(name, {}).get(b)
+            cards.append({
+                "bucket": b,
+                "count3": sum(1 for r in valid if r["date"] >= cutoff3),
+                "count_all": len(valid),
+                "last": last and {"date": last["date"], "amount": last["amount"], "floor": last["floor"],
+                                  "type": TYPES[last["type"]]["label"], "kind": last["kind"]},
+                "top": top and {"date": top["date"], "amount": top["amount"], "floor": top["floor"]},
+                "pct_from_top": round((last["amount"] / top["amount"] - 1) * 100, 1) if last and top else None,
+                "jeonse3": med(jeonse3),
+                "jeonse_ratio": round(med(jeonse3) / med(sale6) * 100, 1) if jeonse3 and sale6 else None,
+                "asking": ask,
+                "trades": [[r["date"], r["amount"], r["floor"],
+                            1 if r["cancel"] else (2 if r["kind"] == "직거래" else 0),
+                            "P" if r["type"] == "presale" else "S"] for r in trades],
+                "jeonse": [[r["date"], r["deposit"]] for r in rents if r["kind"] == "전세"],
+                "monthly": monthly_counts(trades, rents, months12),
+                "spark": [[ym, med([r["amount"] for r in valid if r["date"][:7].replace("-", "") == ym])]
+                          for ym in months_back(24)],
+                "rent3": sum(1 for r in rents if r["date"] >= cutoff3),
+                "rent_prev3": sum(1 for r in rents if cutoff6 <= r["date"] < cutoff3),
+            })
+        # 준공연도 → 꼬리표 (신축 / 준신축 / 구축 / 재건축 연한 / 입주 전)
+        years = [int(r["build_year"]) for (n, b), rs in g_sale.items() if n == name
+                 for r in rs if (r.get("build_year") or "").isdigit()]
+        by = max(set(years), key=years.count) if years else None
+        age = now_kst().year - by if by else None
+        if by is None:
+            tag = "입주 전"
+        elif age <= 10:
+            tag = "신축"
+        elif age < 20:
+            tag = "준신축"
+        elif age < 30:
+            tag = "구축"
+        else:
+            tag = "재건축 연한"
+        base = {"name": name, "gu": it["gu"], "memo": it["memo"], "group": it["group"],
+                "listings": listings.get(name, []), "build_year": by, "tag": tag}
+        if not cards:
+            watch_out.append(dict(base, cards=[]))
+            continue
+        main_b = max(cards, key=lambda c: (c["count_all"], c["bucket"] == "84"))["bucket"]
+        watch_out.append(dict(base, main=main_b, cards=cards))
+
+    # 최근 7일 신고가 (콘텐츠용): 새로 신고된 거래 중 직전 최고가를 넘은 것
+    week_highs = []
+    for (name, b), rows in list(g_sale.items()) + list(g_pre.items()):
+        valid = sorted([r for r in rows if not r["cancel"] and r["kind"] != "직거래"],
+                       key=lambda r: (r["first_seen"], r["date"]))
+        for r in valid:
+            if r["first_seen"] in ("기존", "") or r["first_seen"] < week_ago:
+                continue
+            before = [x["amount"] for x in valid if x is not r and
+                      (x["first_seen"] == "기존" or x["first_seen"] < r["first_seen"])]
+            if before and r["amount"] > max(before):
+                week_highs.append({"name": name, "bucket": b, "date": r["date"], "amount": r["amount"],
+                                   "prev_max": max(before), "floor": r["floor"],
+                                   "seen": r["first_seen"]})
+    week_highs.sort(key=lambda x: x["amount"] - x["prev_max"], reverse=True)
+
+    # 전월세 계약 많은 신축 (입주장 물량 신호): 단지 전체 면적 합산, 최근 3개월
+    rent_hot = []
+    for w in watch_out:
+        r3 = sum(c.get("rent3", 0) for c in w["cards"])
+        p3 = sum(c.get("rent_prev3", 0) for c in w["cards"])
+        if r3:
+            main = max(w["cards"], key=lambda c: c.get("rent3", 0))  # 전월세 가장 많은 평형
+            rent_hot.append({"name": w["name"], "gu": w["gu"], "rent3": r3, "prev3": p3,
+                             "jeonse3": main and main["jeonse3"], "jr": main and main["jeonse_ratio"],
+                             "bucket": main and main["bucket"]})
+    rent_hot.sort(key=lambda x: x["rent3"], reverse=True)
+
+    out = {
+        "generated_at": now_kst().strftime("%Y-%m-%d %H:%M"),
+        "today": today,
+        "gu_stats": gu_stats,
+        "watch": watch_out,
+        "events": events,
+        "week_highs": week_highs[:20],
+        "rent_hot": rent_hot[:15],
+        "months12": months12,
+        "new_today_total": sum(1 for r in sale + presale if r["first_seen"] == today),
+        "has_asking": bool(asking),
+        "has_rent": bool(rent),
+    }
+    os.makedirs(DOCS, exist_ok=True)
+    with open(os.path.join(DOCS, "data.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print("대시보드 데이터 생성: 관심단지 %d곳, 오늘 신규 %d건, 신고가 %d건, 해제 %d건" % (
+        sum(1 for w in watch_out if w["cards"]), len(events["new"]), len(events["high"]),
+        len(events["cancel"])))
+
+
+if __name__ == "__main__":
+    main()
