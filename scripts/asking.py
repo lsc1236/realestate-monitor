@@ -158,15 +158,20 @@ def read_listings(page, complex_no, trade):
         pause(page, 2, 3)
         # 화면의 '동일매물 묶기'를 켜서 같은 집 중복 매물을 처음부터 빼고 받음 (넘길 페이지가 3~4배 줄어듦)
         try:
+            if DEBUG:
+                print("    묶기 체크박스 개수:", page.locator("#address_group2").count(),
+                      "체크됨:", page.locator("#address_group2").count() and page.is_checked("#address_group2"),
+                      "label 개수:", page.locator("label[for=address_group2]").count())
             if page.locator("#address_group2").count() and not page.is_checked("#address_group2"):
                 got.clear()
                 state["more"] = True
-                page.click("label[for=address_group2]")
+                page.evaluate("() => document.querySelector('label[for=address_group2]').click()")
                 pause(page, 1.5, 2.5)
                 if DEBUG:
                     print("    묶기 체크 후 상태:", page.is_checked("#address_group2"))
-        except Exception:
-            pass
+        except Exception as e:
+            if DEBUG:
+                print("    묶기 오류:", e)
         for _ in range(3 if PROBE_FAST else 60):  # 목록 스크롤 (최대 60페이지 ≈ 1,200건)
             if not state["more"]:
                 break
