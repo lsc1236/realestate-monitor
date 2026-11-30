@@ -10,7 +10,7 @@ mkdir -p logs
 {
   echo "=== $(date '+%F %T') ==="
   git pull -q --rebase --autostash
-  python3 scripts/asking.py
+  python3 -u scripts/asking.py
   # 대시보드(docs)는 GitHub가 다시 만듦 → 맥은 호가 기록만 올림 (충돌 방지)
   git add data/asking config/naver_complex.csv
   if ! git diff --cached --quiet; then

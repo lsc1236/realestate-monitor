@@ -73,11 +73,43 @@ def search_targets():
     return out
 
 
-def resolve_complex(page, query):
-    page.goto("https://new.land.naver.com/search?sk=" + query, wait_until="domcontentloaded", timeout=40000)
-    page.wait_for_timeout(4000)
+def _norm(s):
+    return re.sub(r"[\s·()\-]", "", s or "").lower()
+
+
+def resolve_complex(page, query, gu=""):
+    """검색 → 단지 하나로 바로 가면 그 번호, 결과가 여러 개면 페이지가 받아온 목록에서 이름이 맞는 아파트를 고름."""
+    found = []
+
+    def on_resp(r):
+        if "/api/search" in r.url:
+            try:
+                d = r.json()
+            except Exception:
+                return
+            for c in d.get("complexes", []) or []:
+                found.append(c)
+
+    page.on("response", on_resp)
+    try:
+        page.goto("https://new.land.naver.com/search?sk=" + query, wait_until="domcontentloaded", timeout=40000)
+        page.wait_for_timeout(4000)
+    finally:
+        page.remove_listener("response", on_resp)
     m = re.search(r"/complexes/(\d+)", page.url)
-    return m.group(1) if m else ""
+    if m:
+        return m.group(1)
+    q = _norm(query.split(" ")[-1])
+    best = None
+    for c in found:
+        name = _norm(c.get("complexName"))
+        addr = (c.get("cortarAddress") or "") + (c.get("detailAddress") or "")
+        if c.get("realEstateTypeCode") not in (None, "APT", "ABYG", "JGC"):
+            continue
+        score = (name == q) * 3 + (q in name or name in q) * 2 + (gu and gu in addr) * 2 + ("서울" in addr)
+        if best is None or score > best[0]:
+            best = (score, str(c.get("complexNo") or ""))
+    return best[1] if best and best[0] >= 2 else ""
 
 
 def load_map():
@@ -120,19 +152,19 @@ def read_listings(page, complex_no, trade):
     try:
         page.goto("https://new.land.naver.com/complexes/%s?a=APT&b=%s&e=RETAIL" % (complex_no, trade),
                   wait_until="domcontentloaded", timeout=40000)
-        pause(page, 3, 5)
+        pause(page, 2, 3)
         for _ in range(60):  # 목록 스크롤 (최대 60페이지 ≈ 1,200건)
             if not state["more"]:
                 break
             before = len(got)
             page.mouse.move(300, 500)
             page.mouse.wheel(0, 4000)
-            pause(page, 1.5, 3)
+            pause(page, 0.8, 1.5)
             if len(got) == before:
                 # 목록 영역에 직접 스크롤
                 page.evaluate("""() => { const el = document.querySelector('.item_list--article')
                                   || document.querySelector('.item_list'); if (el) el.scrollTop = el.scrollHeight; }""")
-                pause(page, 1.5, 3)
+                pause(page, 1.2, 2)
                 if len(got) == before:
                     break
     finally:
@@ -189,13 +221,19 @@ def main():
     today = today_str()
     os.makedirs(ASK_DIR, exist_ok=True)
     hist = read_csv(HIST_PATH)
-    if not args.test and not args.force and any(r["date"] == today for r in hist):
-        print("오늘(%s) 호가는 이미 기록했어요. 다시 하려면 --force" % today)
-        return
-
     targets = search_targets()
     if args.test:
         targets = [t for t in targets if args.test in t[0]] or [(args.test, args.test)]
+    done = set() if (args.force or args.test) else {r["name"] for r in hist if r["date"] == today}
+    tried_path = os.path.join(ASK_DIR, ".tried_%s" % today)
+    tried = set(open(tried_path, encoding="utf-8").read().splitlines()) if os.path.exists(tried_path) else set()
+    todo = [t for t in targets if t[0] not in done and (args.force or args.test or t[0] not in tried)]
+    if not todo:
+        print("오늘(%s) 호가는 모두 기록했어요." % today)
+        return
+    print("오늘 남은 단지 %d곳 / 전체 %d곳" % (len(todo), len(targets)), flush=True)
+    targets = todo
+    gu_of = {it["name"]: it["gu"] for it in Watchlist().items}
     cmap = load_map()
 
     latest_path = os.path.join(ASK_DIR, "latest.json")
@@ -209,15 +247,19 @@ def main():
         for name, query in targets:
             row = cmap.get(name) or {"이름": name, "검색어": query, "단지번호": "", "네이버단지명": "", "메모": ""}
             if not row.get("단지번호"):
-                row["단지번호"] = resolve_complex(page, row.get("검색어") or query)
+                gu = gu_of.get(name) or ("강남구" if " · " in name else "")
+                row["단지번호"] = resolve_complex(page, row.get("검색어") or query, gu)
                 cmap[name] = row
                 save_map(cmap)
                 pause(page)
             no = row["단지번호"]
+            if not args.test:
+                with open(tried_path, "a", encoding="utf-8") as f:
+                    f.write(name + "\n")
             if not no:
-                print("  ? %s: 네이버 단지를 못 찾음 (config/naver_complex.csv에 단지번호를 직접 넣어주세요)" % name)
+                print("  ? %s: 네이버 단지를 못 찾음 (config/naver_complex.csv에 단지번호를 직접 넣어주세요)" % name, flush=True)
                 continue
-            summary = {}
+            summary, rows = {}, []
             for tt, label in TRADES.items():
                 arts, cname = read_listings(page, no, tt)
                 if cname and not row.get("네이버단지명"):
@@ -226,7 +268,7 @@ def main():
                 s = summarize(arts, tt)
                 for b, v in s.items():
                     summary.setdefault(b, {})[label] = v
-                    new_rows.append({"date": today, "name": name, "bucket": b, "trade": label, **v})
+                    rows.append({"date": today, "name": name, "bucket": b, "trade": label, **v})
                 pause(page, 2, 4)
             # 대시보드용: 평형별 {min: 매매 최저호가, count: 매매 매물 수, 전세/월세 요약}
             latest[name] = {b: {"min": v.get("매매", {}).get("min"), "count": v.get("매매", {}).get("count", 0),
@@ -236,18 +278,20 @@ def main():
                             for b, v in summary.items()}
             tot = {l: sum(v.get(l, {}).get("count", 0) for v in summary.values()) for l in TRADES.values()}
             print("  %s (#%s %s): 매매 %d · 전세 %d · 월세 %d" % (name, no, row.get("네이버단지명", ""),
-                                                            tot["매매"], tot["전세"], tot["월세"]))
-            pause(page, 3, 6)
+                                                            tot["매매"], tot["전세"], tot["월세"]), flush=True)
+            if not args.test:  # 단지마다 바로 저장 (중간에 맥이 꺼져도 여기까지는 남음)
+                hist = [r for r in hist if not (r["date"] == today and r["name"] == name)] + rows
+                write_csv(HIST_PATH, hist, HIST_FIELDS)
+                with open(latest_path, "w", encoding="utf-8") as f:
+                    json.dump(latest, f, ensure_ascii=False)
+                new_rows += rows
+            pause(page, 2, 4)
         browser.close()
 
     if args.test:
         print(json.dumps(latest.get(targets[0][0], {}), ensure_ascii=False, indent=1)[:1500])
         return
-    hist = [r for r in hist if r["date"] != today] + new_rows
-    write_csv(HIST_PATH, hist, HIST_FIELDS)
-    with open(latest_path, "w", encoding="utf-8") as f:
-        json.dump(latest, f, ensure_ascii=False)
-    print("호가 기록 완료: %d개 단지, %d줄" % (len({r['name'] for r in new_rows}), len(new_rows)))
+    print("이번 실행 기록: %d개 단지" % len({r['name'] for r in new_rows}))
 
 
 if __name__ == "__main__":
