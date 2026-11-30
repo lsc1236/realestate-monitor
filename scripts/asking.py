@@ -31,6 +31,7 @@ HIST_PATH = os.path.join(ASK_DIR, "history.csv")
 HIST_FIELDS = ["date", "name", "bucket", "trade", "count", "min", "median", "max"]
 TRADES = {"A1": "매매", "B1": "전세", "B2": "월세"}
 DEBUG = False
+PROBE_FAST = False
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/148.0 Safari/537.36")
 
@@ -135,8 +136,10 @@ def read_listings(page, complex_no, trade):
                 return
             m = re.search(r"tradeType=([A-Z0-9%:]*)", u)
             pg = re.search(r"[?&]page=(\d+)", u)
+            sg = re.search(r"sameAddressGroup=(\w+)", u)
             tts = {a.get("tradeTypeCode") for a in d.get("articleList", [])}
-            state["calls"].append((m.group(1) if m else "?", pg.group(1) if pg else "?", len(d.get("articleList", [])), sorted(tts)))
+            state["calls"].append((m.group(1) if m else "?", pg.group(1) if pg else "?", len(d.get("articleList", [])),
+                                   sorted(tts), sg.group(1) if sg else "-"))
             for a in d.get("articleList", []):
                 if a.get("tradeTypeCode") == trade:  # 다른 유형이 섞여 오면 버림
                     got[a.get("articleNo")] = a
@@ -153,7 +156,18 @@ def read_listings(page, complex_no, trade):
         page.goto("https://new.land.naver.com/complexes/%s?a=APT&b=%s&e=RETAIL" % (complex_no, trade),
                   wait_until="domcontentloaded", timeout=40000)
         pause(page, 2, 3)
-        for _ in range(60):  # 목록 스크롤 (최대 60페이지 ≈ 1,200건)
+        # 화면의 '동일매물 묶기'를 켜서 같은 집 중복 매물을 처음부터 빼고 받음 (넘길 페이지가 3~4배 줄어듦)
+        try:
+            if page.locator("#address_group2").count() and not page.is_checked("#address_group2"):
+                got.clear()
+                state["more"] = True
+                page.click("label[for=address_group2]")
+                pause(page, 1.5, 2.5)
+                if DEBUG:
+                    print("    묶기 체크 후 상태:", page.is_checked("#address_group2"))
+        except Exception:
+            pass
+        for _ in range(3 if PROBE_FAST else 60):  # 목록 스크롤 (최대 60페이지 ≈ 1,200건)
             if not state["more"]:
                 break
             before = len(got)
@@ -172,7 +186,7 @@ def read_listings(page, complex_no, trade):
     if DEBUG:
         print("    [%s] 요청 %d번, 모은 매물 %d, 더있음=%s" % (trade, len(state["calls"]), len(got), state["more"]))
         for c in state["calls"][:12]:
-            print("       tradeType=%s page=%s 건수=%d 유형=%s" % c)
+            print("       tradeType=%s page=%s 건수=%d 유형=%s 묶기=%s" % c)
         ov = state["overview"]
         if ov:
             print("    overview:", {k: v for k, v in ov.items() if "ount" in k})
@@ -212,9 +226,12 @@ def main():
     ap.add_argument("--test", default="", help="한 단지만 시험 (관심단지 이름)")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--debug", action="store_true")
+    ap.add_argument("--probe-ui", action="store_true", help="화면 버튼 위치 확인용")
+    ap.add_argument("--fast", action="store_true", help="시험용: 목록 3번만 넘김")
     args = ap.parse_args()
-    global DEBUG
+    global DEBUG, PROBE_FAST
     DEBUG = args.debug
+    PROBE_FAST = args.fast
 
     from playwright.sync_api import sync_playwright
 
@@ -243,7 +260,19 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(locale="ko-KR", viewport={"width": 1400, "height": 900}, user_agent=UA)
+        ctx.route("**/*", lambda route: route.abort()
+                  if route.request.resource_type in ("image", "media", "font") else route.continue_())
         page = ctx.new_page()
+        if args.probe_ui:
+            page.goto("https://new.land.naver.com/complexes/22627?a=APT&b=A1&e=RETAIL", wait_until="domcontentloaded")
+            page.wait_for_timeout(5000)
+            found = page.evaluate("""() => [...document.querySelectorAll('label, button, input, span, a')]
+                .filter(e => /동일|묶기|중복/.test(e.innerText || e.value || e.getAttribute('aria-label') || ''))
+                .map(e => [e.tagName, e.id, e.className, (e.innerText || '').slice(0, 30), e.getAttribute('for')])""")
+            for f in found:
+                print(f)
+            browser.close()
+            return
         for name, query in targets:
             row = cmap.get(name) or {"이름": name, "검색어": query, "단지번호": "", "네이버단지명": "", "메모": ""}
             if not row.get("단지번호"):

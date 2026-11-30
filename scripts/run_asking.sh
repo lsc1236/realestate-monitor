@@ -6,6 +6,7 @@ export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$HOME/Library/Python/3.9/bin"
 LOCK=/tmp/realestate-asking.lock
 mkdir "$LOCK" 2>/dev/null || exit 0          # 이미 도는 중이면 건너뜀
 trap 'rmdir "$LOCK"' EXIT
+caffeinate -i -w $$ &                         # 수집하는 동안 맥이 잠들지 않게
 mkdir -p logs
 {
   echo "=== $(date '+%F %T') ==="
