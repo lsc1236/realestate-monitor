@@ -120,7 +120,8 @@ def load_map():
 
 def save_map(m):
     rows = sorted(m.values(), key=lambda r: r["이름"])
-    write_csv(MAP_PATH, rows, ["이름", "검색어", "단지번호", "네이버단지명", "위도", "경도", "세대수", "동수", "준공", "메모"])
+    write_csv(MAP_PATH, rows, ["이름", "검색어", "단지번호", "네이버단지명", "위도", "경도", "세대수", "동수", "준공",
+                               "용적률", "건폐율", "주차대수", "세대당주차", "시공사", "최고층", "메모"])
 
 
 # ---------------- 매물 읽기 ----------------
@@ -145,6 +146,13 @@ def read_listings(page, complex_no, trade):
                 if a.get("tradeTypeCode") == trade:  # 다른 유형이 섞여 오면 버림
                     got[a.get("articleNo")] = a
             state["more"] = bool(d.get("isMoreData"))
+        elif DEBUG and "/api/complexes/" in u and "overview" not in u:
+            try:
+                d = r.json()
+                det = d.get("complexDetail", d) if isinstance(d, dict) else {}
+                print("    [단지 API]", u.split("?")[0][-60:], "키:", [k for k in det.keys()][:60] if isinstance(det, dict) else type(det))
+            except Exception:
+                pass
         elif "/api/complexes/overview/%s" % complex_no in u:
             try:
                 state["overview"] = r.json()
@@ -202,6 +210,39 @@ def read_listings(page, complex_no, trade):
             print("    overview:", {k: v for k, v in ov.items() if "ount" in k})
     LAST_GEO.update({k: state.get(k) for k in ("lat", "lon", "hh", "dongs", "approved")})
     return list(got.values()), state["name"]
+
+
+def read_detail(page, complex_no):
+    """단지 페이지의 [단지정보] 탭을 눌러 화면이 불러온 단지 상세(용적률·건폐율·주차 등)를 읽음. 단지마다 처음 한 번만."""
+    got = {}
+
+    def on_resp(r):
+        u = r.url.split("?")[0]
+        if u.rstrip("/").endswith("/api/complexes/%s" % complex_no):
+            try:
+                d = r.json()
+                got.update(d.get("complexDetail") or {})
+            except Exception:
+                pass
+
+    page.on("response", on_resp)
+    try:
+        page.goto("https://new.land.naver.com/complexes/%s?a=APT&e=RETAIL" % complex_no,
+                  wait_until="domcontentloaded", timeout=40000)
+        pause(page, 2, 3)
+        page.evaluate("""() => { const el = [...document.querySelectorAll('a, button, span')]
+            .find(e => (e.innerText || '').trim() === '단지정보'); if (el) el.click(); }""")
+        pause(page, 2, 3)
+    finally:
+        page.remove_listener("response", on_resp)
+    if DEBUG:
+        print("    단지정보 키:", list(got.keys())[:50])
+    def f(k):
+        v = got.get(k)
+        return "" if v in (None, "") else str(v)
+    return {"용적률": f("batlRatio"), "건폐율": f("btlRatio"), "주차대수": f("parkingPossibleCount"),
+            "세대당주차": f("parkingCountByHousehold"), "시공사": f("constructionCompanyName"),
+            "난방": f("heatMethodTypeCode"), "최고층": f("highFloor"), "최저층": f("lowFloor")}
 
 
 def summarize(articles, trade):
@@ -299,6 +340,16 @@ def main():
             if not no:
                 print("  ? %s: 네이버 단지를 못 찾음 (config/naver_complex.csv에 단지번호를 직접 넣어주세요)" % name, flush=True)
                 continue
+            if not row.get("용적률") and not args.test:  # 단지정보는 처음 한 번만
+                try:
+                    det = read_detail(page, no)
+                    for k in ("용적률", "건폐율", "주차대수", "세대당주차", "시공사", "최고층"):
+                        if det.get(k):
+                            row[k] = det[k]
+                    save_map(cmap)
+                    pause(page, 1.5, 3)
+                except Exception as e:
+                    print("    단지정보 실패:", e, flush=True)
             summary, rows = {}, []
             for tt, label in TRADES.items():
                 arts, cname = read_listings(page, no, tt)

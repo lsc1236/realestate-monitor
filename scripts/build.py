@@ -109,7 +109,7 @@ def merge_info(k, n):
     hh, pk = out.get("households"), out.get("parking")
     if hh and pk and not out.get("parking_per_hh"):
         out["parking_per_hh"] = round(pk / hh, 2)
-    out["source"] = "K-apt" if k else ("네이버" if n else "")
+    out["source"] = " + ".join(x for x, y in (("K-apt·건축물대장", k), ("네이버", n)) if y)
     return out or None
 
 
@@ -143,11 +143,19 @@ def main():
     naver_info = {}
     coords = {}
     for r in read_csv(os.path.join(CONFIG_DIR, "naver_complex.csv")):
-        if (r.get("세대수") or "").isdigit():
-            ap = r.get("준공") or ""
-            naver_info[r["이름"]] = {"households": int(r["세대수"]),
-                                    "dongs": int(r["동수"]) if (r.get("동수") or "").isdigit() else None,
-                                    "approved": "%s-%s-%s" % (ap[:4], ap[4:6], ap[6:8]) if len(ap) >= 8 else ap}
+        def fnum(k, cast=float):
+            try:
+                return cast(float(r.get(k)))
+            except (TypeError, ValueError):
+                return None
+        ap = r.get("준공") or ""
+        ni = {"households": fnum("세대수", int), "dongs": fnum("동수", int),
+              "approved": "%s-%s-%s" % (ap[:4], ap[4:6], ap[6:8]) if len(ap) >= 8 else ap,
+              "far": fnum("용적률"), "bcr": fnum("건폐율"), "parking": fnum("주차대수", int),
+              "parking_per_hh": fnum("세대당주차"), "builder": r.get("시공사") or "", "top_floor": fnum("최고층", int)}
+        ni = {k: v for k, v in ni.items() if v}
+        if ni:
+            naver_info[r["이름"]] = ni
         try:
             coords[r["이름"]] = {"lat": float(r["위도"]), "lon": float(r["경도"])}
         except (KeyError, ValueError, TypeError):
