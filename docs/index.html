@@ -103,6 +103,8 @@ tbody tr { cursor: pointer; } tbody tr:hover { background: var(--chip); }
 .gauge .lbl { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: var(--text-secondary); }
 .wc .foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .wc .foot span { font-size: 12px; background: var(--chip); color: var(--text-secondary); border-radius: 6px; padding: 2px 7px; }
+.askrow { display: flex; justify-content: space-between; font-size: 12px; margin-top: 8px; padding: 6px 8px; background: var(--hl); border-radius: 8px; color: var(--text-secondary); }
+.askrow b { color: var(--text-primary); }
 .wc svg.spark { display: block; width: 100%; height: 36px; margin-top: 8px; }
 details.grp { margin-top: 16px; }
 details.grp summary { cursor: pointer; font-weight: 700; font-size: 16px; padding: 8px 0; list-style: none; }
@@ -124,7 +126,7 @@ details.grp[open] summary::before { content: '▾ '; }
   background: var(--surface-1); border-radius: 18px; padding: 24px; z-index: 21; display: none; }
 .sheet.on, .sheet-bg.on { display: block; }
 .sheet .x { position: sticky; top: 0; float: right; border: 0; background: var(--chip); color: var(--text-primary); width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }
-.kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
 @media (max-width: 640px) { .kv { grid-template-columns: repeat(2, 1fr); } .sheet { top: 0; width: 100vw; max-height: 100vh; border-radius: 0; padding: 18px; } }
 .kv div { background: var(--chip); border-radius: 12px; padding: 10px 12px; }
 .kv b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -216,6 +218,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--text-tertiary); }
       <div><b>전세가율</b> — 전세가 ÷ 매매가예요. 최근 3개월 전세 가운데값 ÷ 최근 6개월 매매 가운데값으로 계산해요. 낮을수록 집값에 비해 전세가 싸요.</div>
       <div><b>평당가</b> — 거래가를 전용면적 3.3㎡(1평) 기준으로 바꾼 값이에요. 크기가 다른 집끼리 비교할 때 써요.</div>
       <div><b>가운데값(중위값)</b> — 거래를 가격 순으로 세웠을 때 한가운데 값이에요. 아주 비싼 거래 하나에 덜 흔들려요.</div>
+      <div><b>호가·매물 최저</b> — 네이버 부동산에 지금 올라와 있는 매물 중 가장 싼 가격이에요. 같은 집을 여러 중개사가 올린 건 하나로 셌어요. "실거래보다 +5%"는 최저호가가 최근 실거래가보다 5% 높다는 뜻이에요.</div>
       <div><b>직거래</b> — 중개사 없이 당사자끼리 한 거래예요. 가족 간 거래처럼 시세와 동떨어진 경우가 많아 가격 계산에서 빼고, 그래프에만 회색으로 보여줘요.</div>
       <div><b>분양권·입주권</b> — 아직 다 짓지 않은 새 아파트에 들어갈 권리를 사고판 거래예요.</div>
     </div>
@@ -236,6 +239,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--text-tertiary); }
       <span><i class="dot" style="background:var(--series-1)"></i>매매</span>
       <span><i class="dot" style="background:var(--series-2)"></i>분양권·입주권</span>
       <span class="rent-only"><i class="dot" style="background:var(--series-3)"></i>전세</span>
+      <span><i class="dot" style="background:var(--series-4)"></i>네이버 매물 최저호가</span>
       <span><i class="dot" style="background:var(--text-tertiary);opacity:.5"></i>직거래 (시세 계산 제외)</span>
       <span><i class="dot" style="border:2px solid var(--text-tertiary);width:9px;height:9px"></i>해제(취소)</span>
     </div>
@@ -247,7 +251,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--text-tertiary); }
     <div class="chart" id="mChart"></div>
   </div>
   <div class="sec" id="lBox" style="display:none">
-    <h3>등록 매물 수 <span class="muted small">직접 확인한 기록</span></h3>
+    <h3>등록 매물 수 추이 <span class="muted small">네이버 부동산 · 같은 집 중복 제외 · 단지 전체</span></h3>
     <div class="legend"><span><i class="dot" style="background:var(--series-1)"></i>매매</span><span><i class="dot" style="background:var(--series-3)"></i>전세</span><span><i class="dot" style="background:var(--series-5)"></i>월세</span></div>
     <div class="chart" id="lChart"></div>
   </div>
@@ -424,6 +428,7 @@ function cardHTML(w) {
   const p = c.pct_from_top;
   const lbl = p == null ? '' : p === 0 ? '<span class="up"><b>지금이 최고가</b></span>' : `최고가보다 <b class="down">${Math.abs(p)}%</b> 낮음`;
   const foot = [`3개월 ${c.count3}건`];
+  if (c.asking && c.asking.count) foot.push(`매물 ${c.asking.count}개`);
   if (D.has_rent && c.jeonse_ratio != null) foot.push(`전세가율 ${c.jeonse_ratio}%`);
   if (D.has_rent && c.jeonse3) foot.push(`전세 ${eokShort(c.jeonse3)}`);
   return `<div class="wc" data-n="${esc(w.name)}">
@@ -433,6 +438,7 @@ function cardHTML(w) {
     <div class="when">${c.last ? `${c.last.date.slice(2, 4)}.${mmdd(c.last.date)} · ${esc(c.last.floor)}층${c.last.type !== '매매' ? ' · ' + esc(c.last.type) : ''}` : ''}</div>
     <div class="gauge"><div class="track"><div class="fill" style="width:${ratio}%"></div></div>
       <div class="lbl"><span>${lbl}</span><span class="muted">최고 ${c.top ? eokShort(c.top.amount) : '–'}</span></div></div>
+    ${c.asking && c.asking.min ? `<div class="askrow"><span>매물 최저 <b>${won(c.asking.min)}</b></span><span class="${c.ask_gap > 0 ? 'up' : c.ask_gap < 0 ? 'down' : 'muted'}">${c.ask_gap == null ? '' : '실거래보다 ' + (c.ask_gap > 0 ? '+' : '') + c.ask_gap + '%'}</span></div>` : ''}
     ${spark(c)}
     <div class="foot">${foot.map(f => `<span>${f}</span>`).join('')}</div></div>`;
 }
@@ -483,6 +489,8 @@ function renderDetail() {
     ['최고가 대비', c.pct_from_top == null ? '–' : c.pct_from_top === 0 ? '최고가' : c.pct_from_top + '%', `최근 3개월 거래 ${c.count3}건`],
   ];
   if (D.has_rent) kv.push(['전세 가운데값', won(c.jeonse3), `전세가율 ${c.jeonse_ratio ?? '–'}% · 최근 3개월`]);
+  if (c.asking && c.asking.min) kv.push(['네이버 매물 최저호가', won(c.asking.min), `매물 ${c.asking.count}개 · 최근 실거래보다 ${c.ask_gap > 0 ? '+' : ''}${c.ask_gap ?? '–'}% · ${c.asking.date}`]);
+  if (c.asking && c.asking.jeonse_min) kv.push(['전세 매물 최저', won(c.asking.jeonse_min), `전세 매물 ${c.asking.jeonse_count}개 · 월세 ${c.asking.wolse_count}개`]);
   $('#dKv').innerHTML = kv.map(k => `<div><span class="muted small">${k[0]}</span><b>${k[1]}</b><span class="muted small">${k[2]}</span></div>`).join('');
   drawTrades(c);
   const mo = c.monthly || [], ser = [{label: '매매·분양권', color: '--series-1', values: mo.map(r => r[1])}];
@@ -512,6 +520,9 @@ function drawTrades(c) {
   const every = Math.max(1, Math.ceil(months.length / 8));
   months.forEach((d, i) => { if (i % every === 0) s += `<text x="${x(+d)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-tertiary)">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}</text>`; });
   if (c.top) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(c.top.amount)}" y2="${y(c.top.amount)}" stroke="var(--up)" stroke-width="1" stroke-dasharray="4 4" opacity=".6"/><text x="${m.l + 4}" y="${y(c.top.amount) - 5}" font-size="11" fill="var(--text-secondary)">최고가 ${won(c.top.amount)}</text>`;
+  const AH = (c.ask_hist || []).filter(a => +new Date(a[0]) >= t0 - 864e5 * 400);
+  if (AH.length > 1) s += `<path d="${AH.map((a, k) => (k ? 'L' : 'M') + x(Math.min(+new Date(a[0]), t1)).toFixed(1) + ',' + y(a[1]).toFixed(1)).join('')}" fill="none" stroke="var(--series-4)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  if (c.asking && c.asking.min) s += `<circle cx="${x(t1)}" cy="${y(c.asking.min)}" r="5" fill="var(--series-4)" stroke="var(--surface-1)" stroke-width="2"/><text x="${x(t1) - 8}" y="${y(c.asking.min) - 9}" text-anchor="end" font-size="11" fill="var(--text-secondary)">매물 최저 ${won(c.asking.min)}</text>`;
   const col = {1: 'var(--series-1)', 2: 'var(--series-2)', 3: 'var(--series-3)'};
   [3, 1, 2].forEach(k => pts.filter(p => p.k === k).forEach(p => {
     const cx = x(+p.d).toFixed(1), cy = y(p.v).toFixed(1);

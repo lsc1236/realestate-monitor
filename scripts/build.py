@@ -44,18 +44,40 @@ def load_asking():
 
 
 def load_listings():
-    """직접 확인한 매물 수 기록 (config/매물수_기록.csv) → 단지별 [날짜, 매매, 전세, 월세]."""
+    """등록 매물 수 추이 → 단지별 [날짜, 매매, 전세, 월세, 매매 최저호가(주력평형용 아님, 단지 전체)].
+    자동 기록(data/asking/history.csv) + 직접 기록(config/매물수_기록.csv)을 합침."""
     from common import CONFIG
-    out = defaultdict(list)
-    for r in read_csv(os.path.join(CONFIG, "매물수_기록.csv")):
-        name = (r.get("단지") or "").strip()
-        if not name or not r.get("날짜"):
+    agg = defaultdict(lambda: defaultdict(lambda: {"매매": 0, "전세": 0, "월세": 0}))
+    for r in read_csv(os.path.join(DATA, "asking", "history.csv")):
+        try:
+            agg[r["name"]][r["date"]][r["trade"]] += int(r["count"] or 0)
+        except (KeyError, ValueError):
             continue
-        num = lambda k: int(r[k]) if (r.get(k) or "").strip().isdigit() else None  # noqa: E731
-        out[name].append([r["날짜"].strip(), num("매매"), num("전세"), num("월세")])
-    for v in out.values():
-        v.sort()
+    for r in read_csv(os.path.join(CONFIG, "매물수_기록.csv")):
+        name, d = (r.get("단지") or "").strip(), (r.get("날짜") or "").strip()
+        if name and d:
+            for k in ("매매", "전세", "월세"):
+                if (r.get(k) or "").strip().isdigit():
+                    agg[name][d][k] = int(r[k])
+    out = {}
+    for name, days in agg.items():
+        out[name] = sorted([d, v["매매"], v["전세"], v["월세"]] for d, v in days.items())
     return out
+
+
+def asking_history(name, bucket):
+    """단지·평형별 매매 최저호가 추이 [날짜, 최저호가]."""
+    return getattr(asking_history, "cache", {}).get((name, bucket), [])
+
+
+def load_asking_history():
+    cache = defaultdict(list)
+    for r in read_csv(os.path.join(DATA, "asking", "history.csv")):
+        if r.get("trade") == "매매" and (r.get("min") or "").isdigit():
+            cache[(r["name"], r["bucket"])].append([r["date"], int(r["min"])])
+    for v in cache.values():
+        v.sort()
+    asking_history.cache = cache
 
 
 def monthly_counts(sales, rents, months):
@@ -80,6 +102,7 @@ def main():
     rent = load_type("rent", wl)
     asking = load_asking()
     listings = load_listings()
+    load_asking_history()
     months12 = months_back(12)
 
     # ---------- 구별 월간 통계 (매매, 해제 제외) ----------
@@ -176,6 +199,9 @@ def main():
                 "jeonse3": med(jeonse3),
                 "jeonse_ratio": round(med(jeonse3) / med(sale6) * 100, 1) if jeonse3 and sale6 else None,
                 "asking": ask,
+                "ask_gap": round((ask["min"] / last["amount"] - 1) * 100, 1)
+                if ask and ask.get("min") and last else None,
+                "ask_hist": asking_history(name, b),
                 "trades": [[r["date"], r["amount"], r["floor"],
                             1 if r["cancel"] else (2 if r["kind"] == "직거래" else 0),
                             "P" if r["type"] == "presale" else "S"] for r in trades],
