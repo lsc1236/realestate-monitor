@@ -81,6 +81,19 @@ def load_asking_history():
     asking_history.cache = cache
 
 
+def merge_info(k, n):
+    """K-apt(공식) 우선, 비었거나 0이면 네이버 값으로 보완."""
+    out = dict(k or {})
+    for key, v in (n or {}).items():
+        if v and not out.get(key):
+            out[key] = v
+    hh, pk = out.get("households"), out.get("parking")
+    if hh and pk and not out.get("parking_per_hh"):
+        out["parking_per_hh"] = round(pk / hh, 2)
+    out["source"] = "K-apt" if k else ("네이버" if n else "")
+    return out or None
+
+
 def monthly_counts(sales, rents, months):
     """월별 계약 건수: 매매(해제 제외) / 전세 / 월세, 전세 중위가."""
     rows = []
@@ -103,8 +116,19 @@ def main():
     rent = load_type("rent", wl)
     asking = load_asking()
     listings = load_listings()
+    kapt = {}
+    kp = os.path.join(DATA, "complex_info.json")
+    if os.path.exists(kp):
+        with open(kp, encoding="utf-8") as f:
+            kapt = json.load(f)
+    naver_info = {}
     coords = {}
     for r in read_csv(os.path.join(CONFIG_DIR, "naver_complex.csv")):
+        if (r.get("세대수") or "").isdigit():
+            ap = r.get("준공") or ""
+            naver_info[r["이름"]] = {"households": int(r["세대수"]),
+                                    "dongs": int(r["동수"]) if (r.get("동수") or "").isdigit() else None,
+                                    "approved": "%s-%s-%s" % (ap[:4], ap[4:6], ap[6:8]) if len(ap) >= 8 else ap}
         try:
             coords[r["이름"]] = {"lat": float(r["위도"]), "lon": float(r["경도"])}
         except (KeyError, ValueError, TypeError):
@@ -237,6 +261,7 @@ def main():
         geo = coords.get(name, {})
         base = {"name": name, "gu": it["gu"], "memo": it["memo"], "group": it["group"],
                 "lat": geo.get("lat"), "lon": geo.get("lon"),
+                "info": merge_info(kapt.get(name), naver_info.get(name)),
                 "listings": listings.get(name, []), "build_year": by, "tag": tag}
         if not cards:
             watch_out.append(dict(base, cards=[]))

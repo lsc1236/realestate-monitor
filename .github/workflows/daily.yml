@@ -6,7 +6,7 @@ on:
   workflow_dispatch:         # GitHub 화면에서 수동 실행 버튼
   push:                      # 맥이 호가 기록을 올리면 대시보드만 다시 만듦
     branches: [main]
-    paths: ["data/asking/**", "config/**"]
+    paths: ["data/asking/**", "data/complex_info.json", "config/**"]
 
 permissions:
   contents: write
@@ -31,6 +31,15 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python scripts/collect.py --months 3
+
+      - name: 단지 기본정보 (매월 1일)
+        if: github.event_name != 'push'
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          if [ "$(TZ=Asia/Seoul date +%d)" = "01" ] || [ ! -f data/complex_info.json ]; then
+            python scripts/complex_info.py || echo "단지 기본정보 갱신 실패 (기존 자료 유지)"
+          fi
 
       - name: 대시보드 데이터 만들기
         run: python scripts/build.py

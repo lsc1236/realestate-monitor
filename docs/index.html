@@ -182,6 +182,10 @@ textarea { width: 100%; min-height: 90px; font: inherit; font-size: 14px; paddin
 .mgrid input { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text-primary); }
 #map { height: 600px; border-radius: 14px; overflow: hidden; }
 @media (max-width: 760px) { #map { height: 420px; } }
+.info { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.info div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.info span { display: block; font-size: 11px; color: var(--text-tertiary); }
+.info b { font-size: 14px; }
 .floor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .floor div { background: var(--chip); border-radius: 12px; padding: 10px 12px; }
 .floor b { display: block; font-size: 18px; }
@@ -233,6 +237,7 @@ textarea { width: 100%; min-height: 90px; font: inherit; font-size: 14px; paddin
 <div class="sheet" id="sheet">
   <button class="x" id="sheetX" aria-label="닫기">×</button>
   <div id="dHead"></div>
+  <div class="info" id="dInfo"></div>
   <div class="bk" id="dBuckets"></div>
   <div class="kv" id="dKv"></div>
   <div class="sec">
@@ -571,7 +576,7 @@ function cardHTML(w, c) {
   if (c.asking && c.asking.count) foot.push(`매물 ${c.asking.count}개`);
   if (D.has_rent && c.jeonse_ratio != null) foot.push(`전세가율 ${c.jeonse_ratio}%`);
   return `<div class="wc" data-n="${esc(w.name)}">${mm}
-    <div class="t"><div><div class="nm">${esc(short(w))}</div><div class="meta">${esc(w.gu)} · 전용 ${c.bucket}㎡${w.build_year ? ' · ' + w.build_year + '년' : ''}</div></div>${tagBadge(w)}</div>
+    <div class="t"><div><div class="nm">${esc(short(w))}</div><div class="meta">${esc(w.gu)} · 전용 ${c.bucket}㎡${w.build_year ? ' · ' + w.build_year + '년' : ''}${w.info && w.info.households ? ' · ' + w.info.households.toLocaleString() + '세대' : ''}</div></div>${tagBadge(w)}</div>
     <div class="price">${c.last ? won(c.last.amount) : '–'}</div>
     <div class="when">${c.last ? `${c.last.date.slice(2, 4)}.${mmdd(c.last.date)} · ${esc(c.last.floor)}층${c.last.type !== '매매' ? ' · ' + esc(c.last.type) : ''}` : ''}</div>
     <div class="gauge"><div class="track"><div class="fill" style="width:${ratio}%"></div></div><div class="lbl"><span>${lbl}</span><span class="muted">최고 ${c.top ? eokShort(c.top.amount) : '–'}</span></div></div>
@@ -585,6 +590,7 @@ function vWatch() {
     if (st === 'price') return (b.c.last?.amount || 0) - (a.c.last?.amount || 0);
     if (st === 'count') return b.c.count3 - a.c.count3;
     if (st === 'recent') return (b.c.last?.date || '').localeCompare(a.c.last?.date || '');
+    if (st === 'hh') return (b.w.info?.households || 0) - (a.w.info?.households || 0);
     if ((a.c.count3 > 0) !== (b.c.count3 > 0)) return b.c.count3 > 0 ? 1 : -1;
     return (a.c.pct_from_top ?? 1) - (b.c.pct_from_top ?? 1);
   };
@@ -593,7 +599,7 @@ function vWatch() {
   list.filter(x => x.w.group).forEach(x => (groups[x.w.group] = groups[x.w.group] || []).push(x));
   $('#view').innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div><h2>관심 단지</h2><p class="sub" style="margin:0">카드를 누르면 오른쪽에 상세가 열려요. 위쪽 필터로 구·신축/구축·평형을 고를 수 있어요.</p></div>
-      <div class="seg" id="wSort">${[['drop', '최고가 대비'], ['price', '가격'], ['count', '거래 많은'], ['recent', '최근 거래']].map(([k, l]) => `<button data-k="${k}" class="${st === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="seg" id="wSort">${[['drop', '최고가 대비'], ['price', '가격'], ['count', '거래 많은'], ['recent', '최근 거래'], ['hh', '세대수']].map(([k, l]) => `<button data-k="${k}" class="${st === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="cards" style="margin-top:14px">${solo.map(x => cardHTML(x.w, x.c)).join('') || '<div class="empty">조건에 맞는 단지가 없어요.</div>'}</div>
     ${Object.entries(groups).map(([g, ws]) => `<details class="grp"><summary>${esc(g.replace(' 전체', ''))} 단지 모아보기 <span class="muted small">${ws.length}개</span></summary><div class="cards" style="margin-top:10px">${ws.sort(sorter).map(x => cardHTML(x.w, x.c)).join('')}</div></details>`).join('')}</div>`;
   document.querySelectorAll('#wSort button').forEach(b => b.onclick = () => { sortKeys.watch = b.dataset.k; render(); });
@@ -705,8 +711,10 @@ function vCompare() {
     <div class="chart" id="cmpChart"></div><div class="tools" style="margin-top:6px"><button class="btn" data-png="cmpChart">⬇ 그래프 저장</button></div></div>
     <div class="card">${table('cmpT', [{k: 'name', h: '단지', f: r => `<i class="dot" style="background:var(${r.color})"></i> <b>${esc(r.name)}</b>`}, {k: 'b', h: '전용', f: r => r.b + '㎡'},
       {k: 'last', h: '최근 거래', f: r => won(r.last)}, {k: 'top', h: '최고가', f: r => won(r.top)}, {k: 'p', h: '최고가 대비', f: r => r.p == null ? '–' : r.p + '%'},
-      {k: 'cnt', h: '3개월 거래', f: r => r.cnt + '건'}, {k: 'jr', h: '전세가율', f: r => r.jr == null ? '–' : r.jr + '%'}, {k: 'ask', h: '매물 최저', f: r => won(r.ask)}],
-      rowsC.map(x => ({_n: x.w.name, name: x.w.name, color: x.color, b: +x.c.bucket, last: x.c.last?.amount, top: x.c.top?.amount, p: x.c.pct_from_top, cnt: x.c.count3, jr: x.c.jeonse_ratio, ask: x.c.asking?.min})), 'last')}</div>`;
+      {k: 'cnt', h: '3개월 거래', f: r => r.cnt + '건'}, {k: 'jr', h: '전세가율', f: r => r.jr == null ? '–' : r.jr + '%'}, {k: 'ask', h: '매물 최저', f: r => won(r.ask)},
+      {k: 'hh', h: '세대수', f: r => r.hh ? r.hh.toLocaleString() : '–'}, {k: 'ap', h: '준공', f: r => r.ap || '–'}, {k: 'pk', h: '세대당 주차', f: r => r.pk || '–'}],
+      rowsC.map(x => ({_n: x.w.name, name: x.w.name, color: x.color, b: +x.c.bucket, last: x.c.last?.amount, top: x.c.top?.amount, p: x.c.pct_from_top, cnt: x.c.count3, jr: x.c.jeonse_ratio, ask: x.c.asking?.min,
+        hh: x.w.info?.households, ap: (x.w.info?.approved || '').slice(0, 7), pk: x.w.info?.parking_per_hh})), 'last')}</div>`;
   if (rowsC.length) lineChart($('#cmpChart'), months.map(ymLabel), rowsC.map(x => ({label: x.w.name, color: x.color, values: (x.c.spark || []).map(s => s[1])})), {fmt: eokShort, full: months.map(m => '20' + ymLabel(m)), h: 300, policyYm: months});
   else $('#cmpChart').innerHTML = '<div class="empty">비교할 단지를 골라주세요.</div>';
   document.querySelectorAll('.compare-pick select').forEach(s => s.onchange = () => { cmp[+s.dataset.i] = s.value; render(); });
@@ -896,6 +904,13 @@ function renderDetail() {
   const w = D.watch.find(x => x.name === selName); if (!w) return;
   $('#dHead').innerHTML = `<h2 style="font-size:22px">${esc(w.name)} ${tagBadge(w)}</h2><div class="sub">${esc(w.gu)}${w.build_year ? ' · ' + w.build_year + '년 준공' : ''}${w.memo ? ' · ' + esc(w.memo) : ''}</div>`;
   $('#dMemo').value = (memos()[w.name] || {}).text || '';
+  const I = w.info || {}, cell = (l, v) => v ? `<div><span>${l}</span><b>${esc(v)}</b></div>` : '';
+  $('#dInfo').innerHTML = w.info ? [
+    cell('세대수', I.households ? I.households.toLocaleString() + '세대' : ''), cell('동수', I.dongs ? I.dongs + '개 동' : ''),
+    cell('준공(사용승인)', I.approved), cell('최고층', I.top_floor ? I.top_floor + '층' : ''),
+    cell('시공사', I.builder), cell('주차', I.parking ? I.parking.toLocaleString() + '대' + (I.parking_per_hh ? ` (세대당 ${I.parking_per_hh})` : '') : ''),
+    cell('지하철', I.subway ? I.subway + (I.subway_walk ? ' · ' + I.subway_walk : '') : ''), cell('난방', I.heat), cell('복도', I.hall),
+    cell('승강기', I.elevators ? I.elevators + '대' : ''), cell('주소', I.address)].join('') + `<div style="border:0;padding:8px 0"><span>출처 ${esc(I.source)}</span></div>` : '';
   if (!w.cards.length) { ['#dBuckets', '#dKv', '#mChart', '#mLegend'].forEach(s => $(s).innerHTML = ''); $('#dChart').innerHTML = '<div class="empty">아직 잡힌 거래가 없어요.</div>'; return; }
   const fc = cardOf(w); selBucket = selBucket || (fc ? fc.bucket : w.main);
   const c = w.cards.find(x => x.bucket === selBucket) || w.cards[0];

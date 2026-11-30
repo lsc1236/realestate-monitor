@@ -120,7 +120,7 @@ def load_map():
 
 def save_map(m):
     rows = sorted(m.values(), key=lambda r: r["이름"])
-    write_csv(MAP_PATH, rows, ["이름", "검색어", "단지번호", "네이버단지명", "위도", "경도", "메모"])
+    write_csv(MAP_PATH, rows, ["이름", "검색어", "단지번호", "네이버단지명", "위도", "경도", "세대수", "동수", "준공", "메모"])
 
 
 # ---------------- 매물 읽기 ----------------
@@ -149,8 +149,10 @@ def read_listings(page, complex_no, trade):
             try:
                 state["overview"] = r.json()
                 state["name"] = state["overview"].get("complexName", "")
-                state["lat"] = state["overview"].get("latitude")
-                state["lon"] = state["overview"].get("longitude")
+                ov = state["overview"]
+                state["lat"], state["lon"] = ov.get("latitude"), ov.get("longitude")
+                state["hh"], state["dongs"] = ov.get("totalHouseHoldCount"), ov.get("totalDongCount")
+                state["approved"] = ov.get("useApproveYmd")
             except Exception:
                 pass
 
@@ -198,7 +200,7 @@ def read_listings(page, complex_no, trade):
         ov = state["overview"]
         if ov:
             print("    overview:", {k: v for k, v in ov.items() if "ount" in k})
-    LAST_GEO.update({k: state.get(k) for k in ("lat", "lon")})
+    LAST_GEO.update({k: state.get(k) for k in ("lat", "lon", "hh", "dongs", "approved")})
     return list(got.values()), state["name"]
 
 
@@ -306,6 +308,9 @@ def main():
                     changed = True
                 if LAST_GEO.get("lat") and not row.get("위도"):
                     row["위도"], row["경도"] = LAST_GEO["lat"], LAST_GEO["lon"]
+                    changed = True
+                if LAST_GEO.get("hh") and not row.get("세대수"):
+                    row["세대수"], row["동수"], row["준공"] = LAST_GEO["hh"], LAST_GEO.get("dongs") or "", LAST_GEO.get("approved") or ""
                     changed = True
                 if changed:
                     save_map(cmap)
