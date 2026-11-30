@@ -81,6 +81,25 @@ def load_asking_history():
     asking_history.cache = cache
 
 
+_STATIONS = None
+
+
+def with_station(info, geo):
+    """단지 좌표가 있으면 가장 가까운 지하철역·거리·도보 시간 (data/stations.json, OpenStreetMap)."""
+    global _STATIONS
+    if not geo or not geo.get("lat"):
+        return info
+    if _STATIONS is None:
+        p = os.path.join(DATA, "stations.json")
+        _STATIONS = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else []
+    if not _STATIONS:
+        return info
+    from complex_info import nearest_station
+    out = dict(info or {})
+    out.update(nearest_station(geo["lat"], geo["lon"], _STATIONS))
+    return out
+
+
 def merge_info(k, n):
     """K-apt(공식) 우선, 비었거나 0이면 네이버 값으로 보완."""
     out = dict(k or {})
@@ -261,7 +280,7 @@ def main():
         geo = coords.get(name, {})
         base = {"name": name, "gu": it["gu"], "memo": it["memo"], "group": it["group"],
                 "lat": geo.get("lat"), "lon": geo.get("lon"),
-                "info": merge_info(kapt.get(name), naver_info.get(name)),
+                "info": with_station(merge_info(kapt.get(name), naver_info.get(name)), geo),
                 "listings": listings.get(name, []), "build_year": by, "tag": tag}
         if not cards:
             watch_out.append(dict(base, cards=[]))

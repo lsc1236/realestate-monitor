@@ -41,7 +41,12 @@
 "cctv": 2333,
 "subway": "수인선",
 "subway_walk": "5~10분이내",
-"address": "서울특별시 강남구 삼성로 14"
+"address": "서울특별시 강남구 삼성로 14",
+"far": 249.8,
+"bcr": 20.3,
+"plat_area": 142628,
+"total_area": 641451,
+"ratio_src": "총괄표제부"
 },
 "개포주공7단지": {
 "kaptCode": "A13599301",
@@ -151,7 +156,12 @@
 "cctv": 629,
 "subway": "3호선, 분당선 도곡역, 대치역",
 "subway_walk": "5분이내",
-"address": "서울특별시 강남구 삼성로51길 37"
+"address": "서울특별시 강남구 삼성로51길 37",
+"far": 258.6,
+"bcr": 15.4,
+"plat_area": 78777,
+"total_area": 349568,
+"ratio_src": "총괄표제부"
 },
 "은마": {
 "kaptCode": "A13583507",
@@ -393,7 +403,12 @@
 "cctv": 1257,
 "subway": "분당선, 수인선",
 "subway_walk": "5분이내",
-"address": "서울특별시 강남구 영동대로 22"
+"address": "서울특별시 강남구 영동대로 22",
+"far": 337.0,
+"bcr": 28.8,
+"plat_area": 64598,
+"total_area": 364700,
+"ratio_src": "총괄표제부"
 },
 "도곡개포한신": {
 "kaptCode": "A13527016",
@@ -415,7 +430,12 @@
 "cctv": 53,
 "subway": "3호선 매봉",
 "subway_walk": "5~10분이내",
-"address": "서울특별시 강남구 언주로 123"
+"address": "서울특별시 강남구 언주로 123",
+"far": 84.2,
+"bcr": 16.9,
+"plat_area": 4519,
+"total_area": null,
+"ratio_src": "표제부"
 },
 "도곡렉슬": {
 "kaptCode": "A13527203",
@@ -437,7 +457,12 @@
 "cctv": 897,
 "subway": "수인선 한티",
 "subway_walk": "5분이내",
-"address": "서울특별시 강남구 선릉로 221"
+"address": "서울특별시 강남구 선릉로 221",
+"far": 274.4,
+"bcr": 15.1,
+"plat_area": 138750,
+"total_area": 557235,
+"ratio_src": "총괄표제부"
 },
 "디에이치방배": {
 "kaptCode": "A10019911",
@@ -451,12 +476,12 @@
 "hall": "계단식",
 "sale_type": "혼합",
 "top_floor": 33,
-"parking": null,
-"parking_ground": null,
-"parking_under": null,
-"parking_per_hh": null,
-"elevators": null,
-"cctv": null,
+"parking": 5452,
+"parking_ground": 0,
+"parking_under": 5452,
+"parking_per_hh": 1.78,
+"elevators": 115,
+"cctv": 2884,
 "subway": "",
 "subway_walk": "",
 "address": "서울특별시 서초구 서초대로 50"
@@ -503,7 +528,12 @@
 "cctv": 263,
 "subway": "3호선 신사역, 잠원역",
 "subway_walk": "",
-"address": "서울특별시 서초구 잠원로14길 42"
+"address": "서울특별시 서초구 잠원로14길 42",
+"far": 299.6,
+"bcr": 19.0,
+"plat_area": 23726,
+"total_area": 114189,
+"ratio_src": "총괄표제부"
 },
 "반포래미안트리니원": {
 "kaptCode": "A10019966",
@@ -547,7 +577,12 @@
 "cctv": 483,
 "subway": "",
 "subway_walk": "",
-"address": "서울특별시 서초구 신반포로15길 1"
+"address": "서울특별시 서초구 신반포로15길 1",
+"far": 299.7,
+"bcr": 18.5,
+"plat_area": 27846,
+"total_area": 158701,
+"ratio_src": "총괄표제부"
 },
 "래미안원베일리": {
 "kaptCode": "A10023043",
@@ -569,7 +604,12 @@
 "cctv": 1572,
 "subway": "3호선, 7호선, 9호선 고속터미널역",
 "subway_walk": "5~10분이내",
-"address": "서울특별시 서초구 반포대로 333"
+"address": "서울특별시 서초구 반포대로 333",
+"far": 299.8,
+"bcr": 19.9,
+"plat_area": 119799,
+"total_area": 673552,
+"ratio_src": "총괄표제부"
 },
 "디에이치반포라클라스": {
 "kaptCode": "A10024254",
@@ -591,7 +631,12 @@
 "cctv": 510,
 "subway": "2호선, 3호선, 7호선, 9호선",
 "subway_walk": "",
-"address": "서울특별시 서초구 서초중앙로 206"
+"address": "서울특별시 서초구 서초중앙로 206",
+"far": 299.5,
+"bcr": 18.0,
+"plat_area": 30984,
+"total_area": 160162,
+"ratio_src": "총괄표제부"
 },
 "반포래미안아이파크": {
 "kaptCode": "A10026051",
@@ -613,7 +658,12 @@
 "cctv": 486,
 "subway": "9호선 사평역",
 "subway_walk": "5분이내",
-"address": "서울특별시 서초구 서초중앙로 220"
+"address": "서울특별시 서초구 서초중앙로 220",
+"far": 284.5,
+"bcr": 17.6,
+"plat_area": 38583,
+"total_area": 161605,
+"ratio_src": "총괄표제부"
 },
 "아크로리버파크": {
 "kaptCode": "A10027205",
@@ -635,7 +685,12 @@
 "cctv": 2150,
 "subway": "9호선",
 "subway_walk": "5분이내",
-"address": "서울특별시 서초구 신반포로15길 19"
+"address": "서울특별시 서초구 신반포로15길 19",
+"far": 299.7,
+"bcr": 19.7,
+"plat_area": 68841,
+"total_area": 346883,
+"ratio_src": "총괄표제부"
 },
 "반포자이": {
 "kaptCode": "A13704104",
@@ -657,7 +712,12 @@
 "cctv": 1233,
 "subway": "7호선, 9호선 반포, 사평",
 "subway_walk": "5분이내",
-"address": "서울특별시 서초구 신반포로 270"
+"address": "서울특별시 서초구 신반포로 270",
+"far": 270.0,
+"bcr": 13.9,
+"plat_area": 194458,
+"total_area": 813150,
+"ratio_src": "총괄표제부"
 },
 "래미안퍼스티지": {
 "kaptCode": "A13776509",
@@ -679,7 +739,12 @@
 "cctv": 943,
 "subway": "3호선, 7호선, 9호선",
 "subway_walk": "5분이내",
-"address": "서울특별시 서초구 반포대로 275"
+"address": "서울특별시 서초구 반포대로 275",
+"far": 270.0,
+"bcr": 12.8,
+"plat_area": 133060,
+"total_area": 540103,
+"ratio_src": "총괄표제부"
 },
 "서초그랑자이": {
 "kaptCode": "A10024240",
@@ -701,7 +766,12 @@
 "cctv": 814,
 "subway": "",
 "subway_walk": "5~10분이내",
-"address": "서울특별시 서초구 효령로 391"
+"address": "서울특별시 서초구 효령로 391",
+"far": 299.7,
+"bcr": 15.6,
+"plat_area": 53923,
+"total_area": 286427,
+"ratio_src": "총괄표제부"
 },
 "래미안서초에스티지S": {
 "kaptCode": "A10026411",
@@ -723,7 +793,12 @@
 "cctv": 243,
 "subway": "2호선, 신분당선",
 "subway_walk": "5분이내",
-"address": "서울특별시 서초구 서운로 104"
+"address": "서울특별시 서초구 서운로 104",
+"far": 300.0,
+"bcr": 20.0,
+"plat_area": 23512,
+"total_area": 108556,
+"ratio_src": "총괄표제부"
 },
 "레이크팰리스": {
 "kaptCode": "A13822001",
@@ -745,7 +820,12 @@
 "cctv": 765,
 "subway": "2호선, 8호선 신천",
 "subway_walk": "5~10분이내",
-"address": "서울특별시 송파구 잠실로 88"
+"address": "서울특별시 송파구 잠실로 88",
+"far": 273.3,
+"bcr": 14.1,
+"plat_area": 126628,
+"total_area": 506900,
+"ratio_src": "총괄표제부"
 },
 "트리지움": {
 "kaptCode": "A13822002",
@@ -767,7 +847,12 @@
 "cctv": 865,
 "subway": "2호선 신천",
 "subway_walk": "5분이내",
-"address": "서울특별시 송파구 잠실로 62"
+"address": "서울특별시 송파구 잠실로 62",
+"far": 274.8,
+"bcr": 14.4,
+"plat_area": 157005,
+"total_area": 624434,
+"ratio_src": "총괄표제부"
 },
 "리센츠": {
 "kaptCode": "A13822003",
@@ -789,7 +874,12 @@
 "cctv": 500,
 "subway": "",
 "subway_walk": "5분이내",
-"address": "서울특별시 송파구 올림픽로 135"
+"address": "서울특별시 송파구 올림픽로 135",
+"far": 275.2,
+"bcr": 15.2,
+"plat_area": 219217,
+"total_area": 936257,
+"ratio_src": "총괄표제부"
 },
 "잠실엘스": {
 "kaptCode": "A13822004",
@@ -811,7 +901,12 @@
 "cctv": 1570,
 "subway": "2호선",
 "subway_walk": "5분이내",
-"address": "서울특별시 송파구 올림픽로 99"
+"address": "서울특별시 송파구 올림픽로 99",
+"far": 276.0,
+"bcr": 16.4,
+"plat_area": 231604,
+"total_area": 969380,
+"ratio_src": "총괄표제부"
 },
 "잠실주공5단지": {
 "kaptCode": "A13879102",
@@ -899,7 +994,12 @@
 "cctv": 1862,
 "subway": "2호선, 8호선 성내",
 "subway_walk": "5분이내",
-"address": "서울특별시 송파구 올림픽로 435"
+"address": "서울특별시 송파구 올림픽로 435",
+"far": 283.6,
+"bcr": 14.3,
+"plat_area": 279928,
+"total_area": 1179837,
+"ratio_src": "총괄표제부"
 },
 "헬리오시티": {
 "kaptCode": "A10025850",
@@ -921,7 +1021,12 @@
 "cctv": 2685,
 "subway": "3호선, 8호선, 9호선 송파역",
 "subway_walk": "5분이내",
-"address": "서울특별시 송파구 송파대로 345"
+"address": "서울특별시 송파구 송파대로 345",
+"far": 286.0,
+"bcr": 19.4,
+"plat_area": 346570,
+"total_area": 1563379,
+"ratio_src": "총괄표제부"
 },
 "마포더클래시": {
 "kaptCode": "A10023508",
@@ -957,15 +1062,20 @@
 "hall": "계단식",
 "sale_type": "분양",
 "top_floor": 56,
-"parking": null,
-"parking_ground": null,
-"parking_under": null,
-"parking_per_hh": null,
-"elevators": null,
-"cctv": null,
-"subway": "",
-"subway_walk": "",
-"address": "서울특별시 용산구 이촌로 300"
+"parking": 1249,
+"parking_ground": 0,
+"parking_under": 1249,
+"parking_per_hh": 2.72,
+"elevators": 11,
+"cctv": 223,
+"subway": "1호선, 4호선, 경의중앙선",
+"subway_walk": "10~15분이내",
+"address": "서울특별시 용산구 이촌로 300",
+"far": 328.7,
+"bcr": 26.5,
+"plat_area": 23235,
+"total_area": 135082,
+"ratio_src": "총괄표제부"
 },
 "올림픽파크포레온": {
 "kaptCode": "A10021122",
@@ -987,7 +1097,12 @@
 "cctv": 5526,
 "subway": "",
 "subway_walk": "",
-"address": "서울특별시 강동구 양재대로 1300"
+"address": "서울특별시 강동구 양재대로 1300",
+"far": 273.9,
+"bcr": 18.5,
+"plat_area": 462793,
+"total_area": 2163863,
+"ratio_src": "총괄표제부"
 },
 "신길힐스테이트클래시안": {
 "kaptCode": "A10024615",
@@ -1009,7 +1124,12 @@
 "cctv": 650,
 "subway": "7호선",
 "subway_walk": "5분이내",
-"address": "서울특별시 영등포구 신길로28길 9"
+"address": "서울특별시 영등포구 신길로28길 9",
+"far": 255.3,
+"bcr": 17.4,
+"plat_area": 51714,
+"total_area": 209892,
+"ratio_src": "총괄표제부"
 },
 "신길센트럴자이": {
 "kaptCode": "A10025024",
@@ -1031,7 +1151,12 @@
 "cctv": 334,
 "subway": "7호선",
 "subway_walk": "5분이내",
-"address": "서울특별시 영등포구 신길로29길 17"
+"address": "서울특별시 영등포구 신길로29길 17",
+"far": 267.0,
+"bcr": 22.3,
+"plat_area": 35435,
+"total_area": 144871,
+"ratio_src": "총괄표제부"
 },
 "보라매SK뷰": {
 "kaptCode": "A10025070",
@@ -1053,7 +1178,12 @@
 "cctv": 488,
 "subway": "7호선",
 "subway_walk": "5~10분이내",
-"address": "서울특별시 영등포구 여의대방로35가길 19"
+"address": "서울특별시 영등포구 여의대방로35가길 19",
+"far": 264.5,
+"bcr": 19.6,
+"plat_area": 59073,
+"total_area": 233798,
+"ratio_src": "총괄표제부"
 },
 "신길래미안에스티움": {
 "kaptCode": "A10027073",
@@ -1075,6 +1205,11 @@
 "cctv": 206,
 "subway": "7호선 신풍역",
 "subway_walk": "5분이내",
-"address": "서울특별시 영등포구 신풍로 77"
+"address": "서울특별시 영등포구 신풍로 77",
+"far": 252.8,
+"bcr": 19.0,
+"plat_area": 70569,
+"total_area": 278511,
+"ratio_src": "총괄표제부"
 }
 }
