@@ -7,6 +7,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import CONFIG as CONFIG_DIR  # noqa: E402
 from common import (DATA, DOCS, TYPES, Watchlist, load_regions, months_back,  # noqa: E402
                     now_kst, read_csv, today_str)
 
@@ -102,6 +103,12 @@ def main():
     rent = load_type("rent", wl)
     asking = load_asking()
     listings = load_listings()
+    coords = {}
+    for r in read_csv(os.path.join(CONFIG_DIR, "naver_complex.csv")):
+        try:
+            coords[r["이름"]] = {"lat": float(r["위도"]), "lon": float(r["경도"])}
+        except (KeyError, ValueError, TypeError):
+            pass
     load_asking_history()
     months12 = months_back(12)
 
@@ -227,7 +234,9 @@ def main():
             tag = "구축"
         else:
             tag = "재건축 연한"
+        geo = coords.get(name, {})
         base = {"name": name, "gu": it["gu"], "memo": it["memo"], "group": it["group"],
+                "lat": geo.get("lat"), "lon": geo.get("lon"),
                 "listings": listings.get(name, []), "build_year": by, "tag": tag}
         if not cards:
             watch_out.append(dict(base, cards=[]))
@@ -275,6 +284,11 @@ def main():
         "new_today_total": sum(1 for r in sale + presale if r["first_seen"] == today),
         "has_asking": bool(asking),
         "has_rent": bool(rent),
+        "policy": [{"date": r["날짜"], "name": r["이름"], "memo": r.get("메모", "")}
+                   for r in read_csv(os.path.join(CONFIG_DIR, "정책일정.csv")) if r.get("날짜")],
+        "asking_date": max([v.get("date", "") for d in asking.values() for v in d.values()] or [""]),
+        "alerts": read_csv(os.path.join(CONFIG_DIR, "맞춤알림.csv")),
+        "asking_done": sum(1 for d in asking.values() if d),
     }
     os.makedirs(DOCS, exist_ok=True)
     with open(os.path.join(DOCS, "data.json"), "w", encoding="utf-8") as f:

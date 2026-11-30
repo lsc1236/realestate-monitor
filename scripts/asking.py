@@ -31,6 +31,7 @@ HIST_PATH = os.path.join(ASK_DIR, "history.csv")
 HIST_FIELDS = ["date", "name", "bucket", "trade", "count", "min", "median", "max"]
 TRADES = {"A1": "매매", "B1": "전세", "B2": "월세"}
 DEBUG = False
+LAST_GEO = {}
 PROBE_FAST = False
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/148.0 Safari/537.36")
@@ -119,7 +120,7 @@ def load_map():
 
 def save_map(m):
     rows = sorted(m.values(), key=lambda r: r["이름"])
-    write_csv(MAP_PATH, rows, ["이름", "검색어", "단지번호", "네이버단지명", "메모"])
+    write_csv(MAP_PATH, rows, ["이름", "검색어", "단지번호", "네이버단지명", "위도", "경도", "메모"])
 
 
 # ---------------- 매물 읽기 ----------------
@@ -148,6 +149,8 @@ def read_listings(page, complex_no, trade):
             try:
                 state["overview"] = r.json()
                 state["name"] = state["overview"].get("complexName", "")
+                state["lat"] = state["overview"].get("latitude")
+                state["lon"] = state["overview"].get("longitude")
             except Exception:
                 pass
 
@@ -195,6 +198,7 @@ def read_listings(page, complex_no, trade):
         ov = state["overview"]
         if ov:
             print("    overview:", {k: v for k, v in ov.items() if "ount" in k})
+    LAST_GEO.update({k: state.get(k) for k in ("lat", "lon")})
     return list(got.values()), state["name"]
 
 
@@ -296,8 +300,14 @@ def main():
             summary, rows = {}, []
             for tt, label in TRADES.items():
                 arts, cname = read_listings(page, no, tt)
+                changed = False
                 if cname and not row.get("네이버단지명"):
                     row["네이버단지명"] = cname
+                    changed = True
+                if LAST_GEO.get("lat") and not row.get("위도"):
+                    row["위도"], row["경도"] = LAST_GEO["lat"], LAST_GEO["lon"]
+                    changed = True
+                if changed:
                     save_map(cmap)
                 s = summarize(arts, tt)
                 for b, v in s.items():
