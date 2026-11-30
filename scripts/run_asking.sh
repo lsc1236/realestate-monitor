@@ -10,10 +10,11 @@ mkdir -p logs
 {
   echo "=== $(date '+%F %T') ==="
   git pull -q --rebase --autostash
-  python3 scripts/asking.py && python3 scripts/build.py
-  git add data/asking config/naver_complex.csv docs
+  python3 scripts/asking.py
+  # 대시보드(docs)는 GitHub가 다시 만듦 → 맥은 호가 기록만 올림 (충돌 방지)
+  git add data/asking config/naver_complex.csv
   if ! git diff --cached --quiet; then
     git commit -q -m "호가 기록 $(date +%F)"
-    git pull -q --rebase && git push -q && echo "GitHub 올림"
+    for i in 1 2 3; do git pull -q --rebase && git push -q && echo "GitHub 올림" && break; sleep 10; done
   fi
 } >> logs/asking.log 2>&1
