@@ -100,6 +100,38 @@ def with_station(info, geo):
     return out
 
 
+def load_manual_info():
+    """config/단지정보_수동.csv: 검색으로 직접 찾은 용적률·건폐율 (가장 우선)."""
+    out = {}
+    path = os.path.join(CONFIG_DIR, "단지정보_수동.csv")
+    if not os.path.exists(path):
+        return out
+    for r in read_csv(path):
+        d = {}
+        for col, key in (("용적률", "far"), ("건폐율", "bcr")):
+            try:
+                d[key] = float(r.get(col) or "")
+            except ValueError:
+                pass
+        if r.get("메모"):
+            d["ratio_note"] = r["메모"]
+        if r.get("출처"):
+            d["ratio_src"] = r["출처"]
+        out[r["이름"]] = d
+    return out
+
+
+def apply_manual(info, m):
+    if not m:
+        return info
+    info = dict(info or {})
+    for k, v in m.items():
+        if k in ("far", "bcr") and v == int(v):
+            v = int(v)
+        info[k] = v
+    return info
+
+
 def merge_info(k, n):
     """K-apt(공식) 우선, 비었거나 0이면 네이버 값으로 보완."""
     out = dict(k or {})
@@ -140,6 +172,7 @@ def main():
     if os.path.exists(kp):
         with open(kp, encoding="utf-8") as f:
             kapt = json.load(f)
+    manual = load_manual_info()
     naver_info = {}
     coords = {}
     for r in read_csv(os.path.join(CONFIG_DIR, "naver_complex.csv")):
@@ -288,7 +321,7 @@ def main():
         geo = coords.get(name, {})
         base = {"name": name, "gu": it["gu"], "memo": it["memo"], "group": it["group"],
                 "lat": geo.get("lat"), "lon": geo.get("lon"),
-                "info": with_station(merge_info(kapt.get(name), naver_info.get(name)), geo),
+                "info": apply_manual(with_station(merge_info(kapt.get(name), naver_info.get(name)), geo), manual.get(name)),
                 "listings": listings.get(name, []), "build_year": by, "tag": tag}
         if not cards:
             watch_out.append(dict(base, cards=[]))

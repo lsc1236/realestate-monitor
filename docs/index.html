@@ -908,7 +908,7 @@ function renderDetail() {
   $('#dInfo').innerHTML = w.info ? [
     cell('세대수', I.households ? I.households.toLocaleString() + '세대' : ''), cell('동수', I.dongs ? I.dongs + '개 동' : ''),
     cell('준공(사용승인)', I.approved), cell('최고층', I.top_floor ? I.top_floor + '층' : ''),
-    cell('용적률', I.far ? I.far + '%' : ''), cell('건폐율', I.bcr ? I.bcr + '%' : ''),
+    cell('용적률', I.far ? I.far + '%' + (I.ratio_note ? ' (' + I.ratio_note + ')' : '') : ''), cell('건폐율', I.bcr ? I.bcr + '%' : ''),
     cell('대지면적', I.plat_area ? I.plat_area.toLocaleString() + '㎡ (' + Math.round(I.plat_area / 3.3058).toLocaleString() + '평)' : ''),
     cell('시공사', I.builder), cell('주차', I.parking_per_hh ? `세대당 ${(+I.parking_per_hh).toFixed(1)}대` : (I.parking ? I.parking.toLocaleString() + '대' : '')),
     cell('총 주차대수', I.parking ? I.parking.toLocaleString() + '대' : ''),
